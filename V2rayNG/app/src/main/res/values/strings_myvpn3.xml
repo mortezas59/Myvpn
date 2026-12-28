@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myvpn_pick_server_hint">Pick a server from the list first</string>
+    <string name="myvpn_menu_favorites">Favourite servers</string>
+    <string name="myvpn_menu_ip_test">IP test</string>
+    <string name="myvpn_menu_general_settings">App settings</string>
+    <string name="myvpn_menu_reports">Connection &amp; error reports</string>
+    <string name="myvpn_menu_about">About the app</string>
+    <string name="myvpn_menu_subscriptions">Subscriptions</string>
+    <string name="myvpn_menu_backup">Backup &amp; restore</string>
+    <string name="myvpn_menu_per_app">Per-app</string>
+    <string name="myvpn_chip_update">Update</string>
+    <string name="myvpn_chip_restart">Restart</string>
+    <string name="myvpn_chip_ping">Delay test</string>
+    <string name="myvpn_chip_clipboard">Add from clipboard</string>
+    <string name="myvpn_sub_info">%1$d servers • updated: %2$s</string>
+    <string name="myvpn_never">not yet</string>
+    <string name="myvpn_ago_now">just now</string>
+    <string name="myvpn_ago_minutes">%1$d min ago</string>
+    <string name="myvpn_ago_hours">%1$d h ago</string>
+    <string name="myvpn_ago_days">%1$d days ago</string>
+    <string name="myvpn_status_connected">Connected</string>
+    <string name="myvpn_status_disconnected">Not connected</string>
+    <string name="myvpn_status_connecting">Testing servers…</string>
+    <string name="myvpn_status_tap_hint">Tap the button to connect</string>
+    <string name="myvpn_smart_button">Smart connect</string>
+    <string name="myvpn_connect_button">Connect / disconnect</string>
+    <string name="myvpn_no_servers">No servers yet. Update the subscription or add a config.</string>
+    <string name="myvpn_general_title">App settings</string>
+    <string name="myvpn_theme_app">App theme</string>
+    <string name="myvpn_advanced_summary">All technical settings (VPN, DNS, core…)</string>
+    <string name="myvpn_routing">Routing settings</string>
+    <string name="myvpn_show_ping_title">Show ping on server cards</string>
+    <string name="myvpn_show_ping_summary">Delay pill on every server card</string>
+    <string name="myvpn_show_smart_title">Show smart connect button</string>
+    <string name="myvpn_show_smart_summary">The ⚡ button next to the connect button</string>
+    <string name="myvpn_reset_title_v3">Reset settings to default</string>
+    <string name="myvpn_about_title">About</string>
+    <string name="myvpn_version_pill">Version %1$s</string>
+    <string name="myvpn_tg_channel_sub">News of new versions and servers</string>
+    <string name="myvpn_join">Join</string>
+    <string name="myvpn_check_update">Check for updates</string>
+    <string name="myvpn_check_update_sub">Looks for a newer version</string>
+    <string name="myvpn_check">Check</string>
+    <string name="myvpn_update_latest">You have the latest version</string>
+    <string name="myvpn_update_available">New version %1$s is available</string>
+    <string name="myvpn_update_unavailable">Update check is not available yet; new versions are announced in the Telegram channel</string>
+    <string name="myvpn_update_failed">Could not check for updates. Check the internet and try again.</string>
+    <string name="myvpn_update_checking">Checking…</string>
+    <string name="myvpn_download">Download</string>
+    <string name="myvpn_share_app">Share the app</string>
+    <string name="myvpn_share_app_sub">Send the download link to your friends</string>
+    <string name="myvpn_share_text">My VPN – a simple, fast VPN.
+Download and new versions: %1$s</string>
+    <string name="myvpn_source_code">Source code</string>
+    <string name="myvpn_oss">Open-source licences</string>
+</resources>

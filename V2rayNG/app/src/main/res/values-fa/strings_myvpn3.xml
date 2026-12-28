@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myvpn_pick_server_hint">اول یک سرور را از لیست انتخاب کنید</string>
+    <string name="myvpn_menu_favorites">سرورهای منتخب</string>
+    <string name="myvpn_menu_ip_test">تست IP</string>
+    <string name="myvpn_menu_general_settings">تنظیمات کلی برنامه</string>
+    <string name="myvpn_menu_reports">گزارش اتصال و خطا</string>
+    <string name="myvpn_menu_about">درباره برنامه</string>
+    <string name="myvpn_menu_subscriptions">اشتراک‌ها</string>
+    <string name="myvpn_menu_backup">پشتیبان‌گیری و بازیابی</string>
+    <string name="myvpn_menu_per_app">تفکیک برنامه</string>
+    <string name="myvpn_chip_update">به‌روزرسانی</string>
+    <string name="myvpn_chip_restart">ری‌استارت</string>
+    <string name="myvpn_chip_ping">آزمایش تاخیر</string>
+    <string name="myvpn_chip_clipboard">افزودن از کلیپ‌بورد</string>
+    <string name="myvpn_sub_info">%1$d سرور • به‌روزرسانی: %2$s</string>
+    <string name="myvpn_never">هنوز انجام نشده</string>
+    <string name="myvpn_ago_now">همین الان</string>
+    <string name="myvpn_ago_minutes">%1$d دقیقه پیش</string>
+    <string name="myvpn_ago_hours">%1$d ساعت پیش</string>
+    <string name="myvpn_ago_days">%1$d روز پیش</string>
+    <string name="myvpn_status_connected">متصل شد</string>
+    <string name="myvpn_status_disconnected">متصل نیست</string>
+    <string name="myvpn_status_connecting">در حال تست سرورها…</string>
+    <string name="myvpn_status_tap_hint">برای اتصال، دکمه را بزنید</string>
+    <string name="myvpn_smart_button">اتصال هوشمند</string>
+    <string name="myvpn_connect_button">اتصال / قطع اتصال</string>
+    <string name="myvpn_no_servers">هنوز سروری نیست. اشتراک را به‌روز کنید یا کانفیگ اضافه کنید.</string>
+    <string name="myvpn_general_title">تنظیمات کلی برنامه</string>
+    <string name="myvpn_theme_app">تم برنامه</string>
+    <string name="myvpn_advanced_summary">همه تنظیمات فنی (VPN، DNS، هسته و …)</string>
+    <string name="myvpn_routing">تنظیمات مسیریابی</string>
+    <string name="myvpn_show_ping_title">نمایش پینگ روی کارت سرورها</string>
+    <string name="myvpn_show_ping_summary">نمایش تأخیر روی هر کارت سرور</string>
+    <string name="myvpn_show_smart_title">نمایش دکمه اتصال هوشمند</string>
+    <string name="myvpn_show_smart_summary">دکمه ⚡ کنار دکمه اتصال</string>
+    <string name="myvpn_reset_title_v3">بازنشانی تنظیمات به حالت پیش‌فرض</string>
+    <string name="myvpn_about_title">درباره برنامه</string>
+    <string name="myvpn_version_pill">نسخه %1$s</string>
+    <string name="myvpn_tg_channel_sub">خبر نسخه‌های تازه و سرورهای جدید</string>
+    <string name="myvpn_join">عضویت</string>
+    <string name="myvpn_check_update">بررسی به‌روزرسانی</string>
+    <string name="myvpn_check_update_sub">جست‌وجوی نسخه جدیدتر</string>
+    <string name="myvpn_check">بررسی</string>
+    <string name="myvpn_update_latest">شما آخرین نسخه را دارید</string>
+    <string name="myvpn_update_available">نسخه جدید %1$s آماده است</string>
+    <string name="myvpn_update_unavailable">بررسی به‌روزرسانی فعلاً در دسترس نیست؛ نسخه‌های جدید در کانال تلگرام اعلام می‌شوند</string>
+    <string name="myvpn_update_failed">بررسی به‌روزرسانی انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.</string>
+    <string name="myvpn_update_checking">در حال بررسی…</string>
+    <string name="myvpn_download">دانلود</string>
+    <string name="myvpn_share_app">اشتراک‌گذاری برنامه</string>
+    <string name="myvpn_share_app_sub">لینک دانلود را برای دوستانت بفرست</string>
+    <string name="myvpn_share_text">My VPN – فیلترشکن ساده و سریع.
+دانلود و نسخه‌های جدید: %1$s</string>
+    <string name="myvpn_source_code">کد منبع</string>
+    <string name="myvpn_oss">مجوزهای منبع باز</string>
+</resources>
