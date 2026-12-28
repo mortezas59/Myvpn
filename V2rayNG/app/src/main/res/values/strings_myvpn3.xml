@@ -52,6 +52,6 @@
     <string name="myvpn_share_app_sub">Send the download link to your friends</string>
     <string name="myvpn_share_text">My VPN – a simple, fast VPN.
 Download and new versions: %1$s</string>
-    <string name="myvpn_source_code">Source code</string>
+    <string name="myvpn_source_code">My GitHub</string>
     <string name="myvpn_oss">Open-source licences</string>
 </resources>

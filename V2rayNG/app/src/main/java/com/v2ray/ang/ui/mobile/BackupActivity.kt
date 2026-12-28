@@ -40,6 +40,7 @@ import com.v2ray.ang.ui.mobile.compose.InputDialog
 import com.v2ray.ang.ui.mobile.compose.InputField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SelectListDialog
+import com.v2ray.ang.ui.mobile.compose.ConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
 import com.v2ray.ang.vm.BackupViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -71,6 +72,7 @@ class BackupActivity : HelperBaseComponentActivity() {
 
                         is BackupViewModel.BackupViewModelEvent.RestoreSuccess -> {
                             SettingsManager.initApp(this@BackupActivity)
+                            com.v2ray.ang.ui.mobile.compose.ThemeManager.refresh()
                         }
 
                         else -> {}
@@ -99,6 +101,16 @@ class BackupActivity : HelperBaseComponentActivity() {
                 }
             },
             onCleanupProfiles = viewModel::cleanupProfileStorage,
+            lastFullState = viewModel.lastFull,
+            lastSettingsState = viewModel.lastSettings,
+            onSettingsBackup = {
+                launchCreateDocument(com.v2ray.ang.handler.SettingsBackup.fileName()) { uri ->
+                    if (uri != null) viewModel.exportSettingsToUri(cacheDir, uri)
+                }
+            },
+            onSettingsRestore = {
+                launchFileChooser { uri -> if (uri != null) viewModel.restoreSettingsFromUri(cacheDir, uri) }
+            },
             onWebDavSave = { config -> viewModel.saveWebDavConfig(config) },
             onBackClick = { finish() }
         )
@@ -150,20 +162,33 @@ fun BackupScreen(
     onShareClick: () -> Unit,
     onRestoreOptionSelected: (BackupLocation) -> Unit,
     onCleanupProfiles: () -> Unit,
+    lastFullState: StateFlow<Long>,
+    lastSettingsState: StateFlow<Long>,
+    onSettingsBackup: () -> Unit,
+    onSettingsRestore: () -> Unit,
     onWebDavSave: (WebDavConfig) -> Unit,
     onBackClick: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val isLoading by isLoadingState.collectAsState()
     val currentWebDavConfig by webDavConfigState.collectAsState()
+    val lastFull by lastFullState.collectAsState()
+    val lastSettings by lastSettingsState.collectAsState()
     var showBackupDialog by remember { mutableStateOf(false) }
     var showRestoreDialog by remember { mutableStateOf(false) }
+    var confirmRestoreAll by remember { mutableStateOf<BackupLocation?>(null) }
+    var confirmRestoreSettings by remember { mutableStateOf(false) }
     var showCleanupDialog by remember { mutableStateOf(false) }
     var showWebDavDialog by remember { mutableStateOf(false) }
+    var autoWeekly by remember { mutableStateOf(com.v2ray.ang.handler.AutoBackup.isEnabled()) }
 
     val webDavSummary = currentWebDavConfig?.baseUrl
+    val never = stringResource(R.string.myvpn_never)
+    fun lastText(t: Long) = if (t > 0) faDateTime(t) else never
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.title_configuration_backup_restore),
@@ -177,33 +202,67 @@ fun BackupScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = com.v2ray.ang.ui.mobile.compose.MyVpnDims.ScreenPadding, vertical = 6.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
         ) {
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_backup_24dp),
-                title = stringResource(R.string.title_configuration_backup),
-                onClick = { showBackupDialog = true }
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_share_24dp),
-                title = stringResource(R.string.title_configuration_share),
-                onClick = onShareClick
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_restore_24dp),
-                title = stringResource(R.string.title_configuration_restore),
-                onClick = { showRestoreDialog = true }
-            )
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_delete_24dp),
+            // (2) «همه چیز»: servers + subscriptions + settings
+            com.v2ray.ang.ui.mobile.compose.GlassGroup(stringResource(R.string.myvpn_backup_all_card)) {
+                com.v2ray.ang.ui.mobile.compose.GlassRow(
+                    title = stringResource(R.string.title_configuration_backup),
+                    subtitle = stringResource(R.string.myvpn_backup_last, lastText(lastFull)),
+                    iconRes = R.drawable.ic_mv_upload, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Blue,
+                    standalone = false, onClick = { showBackupDialog = true }
+                )
+                com.v2ray.ang.ui.mobile.compose.GlassDivider()
+                com.v2ray.ang.ui.mobile.compose.GlassRow(
+                    title = stringResource(R.string.title_configuration_share),
+                    iconRes = R.drawable.ic_share_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Purple,
+                    standalone = false, onClick = onShareClick
+                )
+                com.v2ray.ang.ui.mobile.compose.GlassDivider()
+                com.v2ray.ang.ui.mobile.compose.GlassRow(
+                    title = stringResource(R.string.title_configuration_restore),
+                    iconRes = R.drawable.ic_mv_download, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Green,
+                    standalone = false, onClick = { showRestoreDialog = true }
+                )
+                com.v2ray.ang.ui.mobile.compose.GlassDivider()
+                com.v2ray.ang.ui.mobile.compose.GlassSwitchRow(
+                    title = stringResource(R.string.myvpn_backup_weekly),
+                    subtitle = stringResource(R.string.myvpn_backup_weekly_summary),
+                    checked = autoWeekly,
+                    onCheckedChange = {
+                        autoWeekly = it
+                        com.v2ray.ang.handler.AutoBackup.setEnabled(context, it)
+                    },
+                    iconRes = R.drawable.ic_stopwatch_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Orange,
+                    standalone = false
+                )
+            }
+            // «فقط تنظیمات»: settings only
+            com.v2ray.ang.ui.mobile.compose.GlassGroup(stringResource(R.string.myvpn_backup_settings_card)) {
+                com.v2ray.ang.ui.mobile.compose.GlassRow(
+                    title = stringResource(R.string.myvpn_backup_settings),
+                    subtitle = stringResource(R.string.myvpn_backup_last, lastText(lastSettings)),
+                    iconRes = R.drawable.ic_settings_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Slate,
+                    standalone = false, onClick = onSettingsBackup
+                )
+                com.v2ray.ang.ui.mobile.compose.GlassDivider()
+                com.v2ray.ang.ui.mobile.compose.GlassRow(
+                    title = stringResource(R.string.myvpn_restore_settings),
+                    iconRes = R.drawable.ic_mv_reset, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Teal,
+                    standalone = false, onClick = { confirmRestoreSettings = true }
+                )
+            }
+            com.v2ray.ang.ui.mobile.compose.GlassRow(
                 title = stringResource(R.string.title_profile_storage_cleanup),
                 subtitle = stringResource(R.string.summary_profile_storage_cleanup),
+                iconRes = R.drawable.ic_delete_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Red,
                 onClick = { showCleanupDialog = true }
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            SettingsMenuItem(
-                icon = painterResource(R.drawable.ic_settings_24dp),
+            com.v2ray.ang.ui.mobile.compose.GlassRow(
                 title = stringResource(R.string.title_webdav_config_setting),
                 subtitle = webDavSummary,
+                iconRes = R.drawable.ic_cloud_download_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Cyan,
                 onClick = { showWebDavDialog = true }
             )
             NavigationBarsSpacer()
@@ -229,9 +288,32 @@ fun BackupScreen(
             optionText = { stringResource(it.labelRes) },
             onSelected = { location ->
                 showRestoreDialog = false
-                onRestoreOptionSelected(location)
+                confirmRestoreAll = location
             },
             onDismiss = { showRestoreDialog = false }
+        )
+    }
+    // (5) confirm before any restore, saying exactly what gets replaced
+    confirmRestoreAll?.let { location ->
+        ConfirmDialog(
+            title = stringResource(R.string.title_configuration_restore),
+            message = stringResource(R.string.myvpn_restore_all_confirm),
+            onConfirm = {
+                confirmRestoreAll = null
+                onRestoreOptionSelected(location)
+            },
+            onDismiss = { confirmRestoreAll = null }
+        )
+    }
+    if (confirmRestoreSettings) {
+        ConfirmDialog(
+            title = stringResource(R.string.myvpn_restore_settings),
+            message = stringResource(R.string.myvpn_restore_settings_confirm),
+            onConfirm = {
+                confirmRestoreSettings = false
+                onSettingsRestore()
+            },
+            onDismiss = { confirmRestoreSettings = false }
         )
     }
     if (showCleanupDialog) {

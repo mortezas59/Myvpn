@@ -196,6 +196,25 @@ object AdBlock {
         }
     }
 
+    /** 1.0.1: blocked-domain count of the installed rule file (counted at runtime). */
+    fun stats(context: Context): AdBlockStats.Count = try {
+        val f = datFile(context)
+        AdBlockStats.count(if (f.exists()) f.readBytes() else null)
+    } catch (e: Exception) {
+        AdBlockStats.count(null)
+    }
+
+    /** 1.0.1: time of the last list update (download), else when the bundled list was installed. */
+    fun lastUpdateTime(context: Context): Long {
+        val t = MmkvManager.decodeSettingsLong(PREF_LAST_UPDATE, 0L)
+        if (t > 0L) return t
+        return try {
+            datFile(context).takeIf { it.exists() }?.lastModified() ?: 0L
+        } catch (_: Exception) {
+            0L
+        }
+    }
+
     fun isDue(now: Long = System.currentTimeMillis()): Boolean =
         now - MmkvManager.decodeSettingsLong(PREF_LAST_UPDATE, 0L) > UPDATE_INTERVAL_MS
 
@@ -203,8 +222,9 @@ object AdBlock {
      * Downloads the latest full geosite, keeps only the blocker lists and replaces the rule file.
      * Only runs while the blocker is on and the last update is older than [UPDATE_INTERVAL_MS].
      */
-    fun updateIfDue(context: Context, force: Boolean = false): Boolean {
-        if (!isEnabled()) return false
+    fun updateIfDue(context: Context, force: Boolean = false, requireEnabled: Boolean = true): Boolean {
+        // 1.0.1: the manual «به‌روزرسانی» button on the ad-block page works even while the blocker is off
+        if (requireEnabled && !isEnabled()) return false
         if (!force && !isDue()) return false
         val tmpFull = File(context.cacheDir, "myvpn-geosite-full.tmp")
         try {

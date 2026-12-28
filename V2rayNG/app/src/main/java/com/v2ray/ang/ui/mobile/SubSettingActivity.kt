@@ -46,6 +46,7 @@ import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.glass
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
@@ -180,9 +181,12 @@ fun SubSettingScreen(
                         isDragging = isDragging
                     ) {
                         Column(
-                            modifier = Modifier
+                                modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 8.dp)
+                                // My VPN 1.0.1 (#28): each subscription is a glass card
+                                .padding(horizontal = 14.dp, vertical = 5.dp)
+                                .glass()
+                                .padding(vertical = 10.dp)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -190,10 +194,15 @@ fun SubSettingScreen(
                                     .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val gem = com.v2ray.ang.handler.SubBrand.gemOf(subCache.subscription.url, subCache.subscription.remarks)
+                                if (gem != null) {
+                                    com.v2ray.ang.ui.mobile.main.component.GemIcon(gem, 26.dp)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = subCache.subscription.remarks,
-                                        style = MaterialTheme.typography.bodyLarge,
+                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )

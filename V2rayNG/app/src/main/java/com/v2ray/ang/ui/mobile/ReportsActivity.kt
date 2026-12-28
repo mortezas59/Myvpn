@@ -54,6 +54,7 @@ import com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette
 import com.v2ray.ang.ui.mobile.compose.MyVpnCard
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.OutlinePillButton
+import com.v2ray.ang.ui.mobile.compose.glass
 
 /**
  * My VPN: "گزارشات" — timestamped plain-Persian events (connect / disconnect / errors / updates).
@@ -87,15 +88,17 @@ fun ReportsScreen(onBackClick: () -> Unit) {
                 title = stringResource(R.string.myvpn_reports_title),
                 onBackClick = onBackClick,
                 actions = {
-                    IconButton(onClick = { copyReports(context, EventLog.export(shown)) }) {
-                        Icon(painterResource(R.drawable.ic_copy), contentDescription = stringResource(R.string.myvpn_copy))
+                    // My VPN 1.0.1 (#26): glossy coloured icon squares (blue copy, purple share, red delete)
+                    HeaderIconSquare(R.drawable.ic_copy, com.v2ray.ang.ui.mobile.compose.IconTint.Blue, stringResource(R.string.myvpn_copy)) {
+                        copyReports(context, SubBrandText(EventLog.export(shown)))
                     }
-                    IconButton(onClick = { shareReports(context, EventLog.export(shown)) }) {
-                        Icon(painterResource(R.drawable.ic_share_24dp), contentDescription = stringResource(R.string.myvpn_share))
+                    HeaderIconSquare(R.drawable.ic_share_24dp, com.v2ray.ang.ui.mobile.compose.IconTint.Purple, stringResource(R.string.myvpn_share)) {
+                        shareReports(context, SubBrandText(EventLog.export(shown)))
                     }
-                    IconButton(onClick = { confirmClear = true }) {
-                        Icon(painterResource(R.drawable.ic_delete_24dp), contentDescription = stringResource(R.string.myvpn_clear))
+                    HeaderIconSquare(R.drawable.ic_delete_24dp, com.v2ray.ang.ui.mobile.compose.IconTint.Red, stringResource(R.string.myvpn_clear)) {
+                        confirmClear = true
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
             )
         }
@@ -107,6 +110,7 @@ fun ReportsScreen(onBackClick: () -> Unit) {
             contentPadding = NavigationBarsBottomPadding()
         ) {
             item {
+                // equal-width filter chips, one line each: همه / فقط خطاها / گزارش فنی (Logcat)
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -114,12 +118,11 @@ fun ReportsScreen(onBackClick: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FilterChipPill(stringResource(R.string.myvpn_reports_all), !errorsOnly) { errorsOnly = false }
-                    FilterChipPill(stringResource(R.string.myvpn_reports_errors), errorsOnly) { errorsOnly = true }
-                    Spacer(Modifier.weight(1f))
-                    OutlinePillButton(
-                        text = stringResource(R.string.myvpn_reports_raw),
-                        onClick = { context.startActivity(Intent(context, LogcatActivity::class.java)) }
+                    com.v2ray.ang.ui.mobile.compose.SegmentChip(stringResource(R.string.myvpn_reports_all), !errorsOnly, { errorsOnly = false }, Modifier.weight(1f))
+                    com.v2ray.ang.ui.mobile.compose.SegmentChip(stringResource(R.string.myvpn_reports_errors), errorsOnly, { errorsOnly = true }, Modifier.weight(1f))
+                    com.v2ray.ang.ui.mobile.compose.SegmentChip(
+                        stringResource(R.string.myvpn_reports_logcat), false,
+                        { context.startActivity(Intent(context, LogcatActivity::class.java)) }, Modifier.weight(1.25f)
                     )
                 }
             }
@@ -131,38 +134,33 @@ fun ReportsScreen(onBackClick: () -> Unit) {
                 }
             }
             items(shown, key = { "${it.time}-${it.title.hashCode()}-${it.detail.hashCode()}" }) { e ->
-                val dot = when (e.typeEnum) {
-                    EventLog.Type.ERROR -> p.bad
-                    EventLog.Type.CONNECT -> p.good
-                    EventLog.Type.DISCONNECT -> p.warn
-                    else -> p.accent1
-                }
-                MyVpnCard(
-                    Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                val (icon, tint) = reportIcon(e)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
+                        .glass(androidx.compose.foundation.shape.RoundedCornerShape(18.dp), elevation = 3.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(dot)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            e.title,
-                            color = if (e.typeEnum == EventLog.Type.ERROR) p.bad else p.fg,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(EventLog.formatTime(e.time), color = p.sub, fontSize = 12.sp)
+                    com.v2ray.ang.ui.mobile.compose.GlossyIconSquare(icon, tint, size = 38.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                SubBrandText(e.title),
+                                color = if (e.typeEnum == EventLog.Type.ERROR) p.bad else p.fg,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(EventLog.formatTime(e.time), color = p.sub, fontSize = 12.sp)
+                        }
+                        if (e.detail.isNotBlank()) {
+                            Text(SubBrandText(e.detail), color = p.sub, fontSize = 12.sp, lineHeight = 17.sp)
+                        }
+                        Text(EventLog.formatDateTime(e.time).substring(0, 10), color = p.sub.copy(alpha = 0.7f), fontSize = 11.sp)
                     }
-                    if (e.detail.isNotBlank()) {
-                        Spacer(Modifier.height(3.dp))
-                        Text(e.detail, color = p.sub, fontSize = 12.sp)
-                    }
-                    Text(EventLog.formatDateTime(e.time).substring(0, 10), color = p.sub.copy(alpha = 0.7f), fontSize = 11.sp)
                 }
             }
         }
@@ -181,6 +179,31 @@ fun ReportsScreen(onBackClick: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.myvpn_cancel)) } }
         )
+    }
+}
+
+/** Pure: icon square of a report row by type (sub update blue refresh, connect green check, disconnect orange plug, error red ⚠). */
+internal fun reportIcon(e: EventLog.Entry): Pair<Int, List<androidx.compose.ui.graphics.Color>> = when (e.typeEnum) {
+    EventLog.Type.SUB_UPDATE -> R.drawable.ic_refresh_24dp to com.v2ray.ang.ui.mobile.compose.IconTint.Blue
+    EventLog.Type.CONNECT -> R.drawable.ic_mv_check to com.v2ray.ang.ui.mobile.compose.IconTint.Green
+    EventLog.Type.DISCONNECT -> R.drawable.ic_mv_plug to com.v2ray.ang.ui.mobile.compose.IconTint.Orange
+    EventLog.Type.ERROR -> R.drawable.ic_mv_warning to com.v2ray.ang.ui.mobile.compose.IconTint.Red
+    EventLog.Type.INFO -> R.drawable.ic_mv_info to com.v2ray.ang.ui.mobile.compose.IconTint.Slate
+}
+
+/** Old built-in subscription names are shown as الماس / یاقوت (#14). */
+private fun SubBrandText(text: String): String = com.v2ray.ang.handler.SubBrand.displayText(text)
+
+@Composable
+private fun HeaderIconSquare(icon: Int, tint: List<androidx.compose.ui.graphics.Color>, description: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .padding(horizontal = 3.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = description, onClick = onClick)
+            .padding(2.dp)
+    ) {
+        com.v2ray.ang.ui.mobile.compose.GlossyIconSquare(icon, tint, size = 36.dp)
     }
 }
 

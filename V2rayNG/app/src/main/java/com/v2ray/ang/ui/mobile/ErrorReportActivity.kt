@@ -67,12 +67,13 @@ fun ErrorReportScreen(onBackClick: () -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(enabled = !empty, onClick = { copyText(context, text) }) { Text("کپی") }
-                Button(enabled = !empty, onClick = { shareText(context, text) }) { Text("ارسال") }
-                OutlinedButton(enabled = !empty, onClick = {
+                // My VPN 1.0.1 (#28): shared gradient / outlined buttons
+                com.v2ray.ang.ui.mobile.compose.PrimaryButton("کپی", enabled = !empty, onClick = { copyText(context, text) }, modifier = Modifier.weight(1f))
+                com.v2ray.ang.ui.mobile.compose.PrimaryButton("ارسال", enabled = !empty, onClick = { shareText(context, text) }, modifier = Modifier.weight(1f))
+                com.v2ray.ang.ui.mobile.compose.SecondaryButton("پاک کردن", enabled = !empty, onClick = {
                     ErrorReport.clear()
                     text = ErrorReport.read()
-                }) { Text("پاک کردن") }
+                }, modifier = Modifier.weight(1f).align(Alignment.CenterVertically))
             }
             if (empty) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

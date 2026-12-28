@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.wrapContentSize
@@ -68,6 +69,17 @@ fun MainTopBar(
             }
         },
         actions = {
+            // My VPN 1.0.1 (#9): sun / moon theme switch between "+" and the wordmark
+            val dark = com.v2ray.ang.ui.mobile.compose.LocalDarkTheme.current
+            ThemeToggle(
+                dark = dark,
+                onToggle = {
+                    com.v2ray.ang.ui.mobile.compose.ThemeManager.setThemeMode(
+                        com.v2ray.ang.handler.MyVpn101.toggledUiMode(if (dark) "2" else "1")
+                    )
+                },
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
             // My VPN: search button removed from the toolbar
             Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { showImportMenu = true }) {

@@ -244,15 +244,25 @@ class MainViewModel(
             }
 
             is MainServiceEvent.StateStartFailure -> {
-                if (!event.message.isNullOrBlank()) {
-                    toastError(event.message)
-                } else {
-                    toastError(R.string.toast_services_failure)
+                // My VPN 1.0.1 (#11f): a bottom sheet explains the cause in simple Persian
+                val explained = com.v2ray.ang.handler.ErrorExplain.explain(event.message)
+                _uiState.update {
+                    it.copy(failureMessage = explained ?: getString(R.string.myvpn_fail_generic))
                 }
                 updateRunningState(false)
             }
 
             MainServiceEvent.StateStopSuccess -> {
+                // My VPN 1.0.1 (#11f): an unexpected drop (not a user stop / switch) also opens the sheet
+                val wasRunning = uiState.value.isRunning
+                if (wasRunning && System.currentTimeMillis() - expectedStopAt > 10_000L) {
+                    viewModelScope.launch {
+                        delay(4_000L)
+                        if (!uiState.value.isRunning && uiState.value.smartPhase == null) {
+                            _uiState.update { it.copy(failureMessage = getString(R.string.myvpn_fail_drop)) }
+                        }
+                    }
+                }
                 updateRunningState(false)
                 _uiState.update { it.copy(ipInfoText = null, connectedFlag = null, connectedCountry = null) }
             }
@@ -420,6 +430,8 @@ class MainViewModel(
                 _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
             }
 
+            MainAction.DismissFailure -> dismissFailure()
+
             MainAction.DismissQRCodeDialog -> {
                 _uiState.update { it.copy(shareQRCodeBitmap = null) }
             }
@@ -427,6 +439,7 @@ class MainViewModel(
             MainAction.Exit,
             MainAction.SmartConnect,
             MainAction.ConnectSelected,
+            is MainAction.ConnectRecent,
             MainAction.ToggleService,
             MainAction.TestCurrentServer,
             MainAction.ImportQRcode,
@@ -509,7 +522,9 @@ class MainViewModel(
             profile.remarks.matchesPattern(regex, keyword) ||
                     profile.description.orEmpty().matchesPattern(regex, keyword) ||
                     profile.server.orEmpty().matchesPattern(regex, keyword) ||
-                    profile.configType.name.matchesPattern(regex, keyword)
+                    profile.configType.name.matchesPattern(regex, keyword) ||
+                    // My VPN 1.0.1: Persian/English country name ("آلمان", "germany" via code)
+                    com.v2ray.ang.handler.ServerName.searchText(profile.remarks, "").matchesPattern(regex, keyword)
         }
     }
 
@@ -1248,10 +1263,38 @@ class MainViewModel(
     }
 
     // ---------- Running state ----------
+    /** My VPN 1.0.1: time of the last stop/switch the user asked for (so it is not shown as a drop). */
+    @Volatile
+    private var expectedStopAt = 0L
+
+    fun markExpectedStop() {
+        expectedStopAt = System.currentTimeMillis()
+    }
+
+    private var connectingJob: Job? = null
+
+    /** My VPN 1.0.1: UI-only "connecting" state for the power button animation (cleared by the service state). */
+    fun setConnecting(value: Boolean) {
+        connectingJob?.cancel()
+        _uiState.update { it.copy(connecting = value) }
+        if (value) {
+            connectingJob = viewModelScope.launch {
+                delay(20_000L)
+                _uiState.update { it.copy(connecting = false) }
+            }
+        }
+    }
+
+    fun dismissFailure() {
+        _uiState.update { it.copy(failureMessage = null) }
+    }
+
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+        if (running || !clearTestingText) connectingJob?.cancel()
         _uiState.update { state ->
             state.copy(
+                connecting = if (running) false else if (clearTestingText) false else state.connecting,
                 isRunning = running,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status

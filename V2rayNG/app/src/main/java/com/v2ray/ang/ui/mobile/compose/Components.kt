@@ -88,7 +88,8 @@ fun AppTopBar(
                         placeholder = searchPlaceholder
                     )
                 } else {
-                    Text(text = title)
+                    // My VPN 1.0.1 (#28): same bold header title on every screen
+                    Text(text = title, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             navigationIcon = {
@@ -219,7 +220,7 @@ fun AppListItem(
         Checkbox(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
+            colors = CheckboxDefaults.colors(checkedColor = LocalMyVpnPalette.current.accent1, checkmarkColor = androidx.compose.ui.graphics.Color.White)
         )
     }
 }

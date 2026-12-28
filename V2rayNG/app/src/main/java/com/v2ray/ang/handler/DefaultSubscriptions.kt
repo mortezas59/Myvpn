@@ -10,8 +10,9 @@ object DefaultSubscriptions {
     private const val KEY_ADDED = "myvpn_default_subs_added"
 
     private val DEFAULTS = listOf(
-        "MORTAZA_AZAD" to "https://raw.githubusercontent.com/4n0nymou3/multi-proxy-config-fetcher/refs/heads/main/configs/proxy_configs.txt",
-        "MORTEZA_AZAD" to "https://raw.githubusercontent.com/hiddify/hiddify-app/refs/heads/main/test.configs/mahsa",
+        // 1.0.1: Persian gem names (were MORTAZA_AZAD / MORTEZA_AZAD)
+        SubBrand.NAME_ALMAS to SubBrand.URL_ALMAS,
+        SubBrand.NAME_YAGHOOT to SubBrand.URL_YAGHOOT,
     )
 
     /** @return true if any subscription was added (caller should then trigger an update). */

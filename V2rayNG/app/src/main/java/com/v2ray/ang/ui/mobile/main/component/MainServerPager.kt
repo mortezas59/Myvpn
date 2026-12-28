@@ -58,6 +58,7 @@ import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette
 import com.v2ray.ang.ui.mobile.compose.MyVpnCardShape
+import com.v2ray.ang.ui.mobile.compose.glass
 import com.v2ray.ang.ui.mobile.compose.PingPill
 import com.v2ray.ang.ui.mobile.compose.FavoriteStar
 import com.v2ray.ang.handler.Favorites
@@ -161,13 +162,27 @@ fun GroupPagerPage(
     onShareServer: (String, ProfileItem) -> Unit,
     onMoreServer: (String, ProfileItem) -> Unit,
     onRemoveServer: (String, String) -> Unit,
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    favoritesOnly: Boolean = false,
+    readyOnly: Boolean = false,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val groupStateFlow = remember(groupId) {
         mainViewModel.serverGroupState(groupId)
     }
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
-    val canReorder = groupState.canReorder(groupId, searchQuery)
+    // My VPN 1.0.1 (#10): «منتخب‌ها» / «آماده اتصال» filters (UI only; servers are never touched)
+    val favorites by Favorites.state.collectAsStateWithLifecycle()
+    val rows = remember(groupState.rows, favoritesOnly, readyOnly, favorites) {
+        groupState.rows.filter { row ->
+            (!favoritesOnly || Favorites.fingerprint(row.profile) in favorites) &&
+                    (!readyOnly || row.testDelayMillis > 0L)
+        }
+    }
+    val bestGuid = remember(groupState.rows) {
+        com.v2ray.ang.handler.ServerName.fastest(groupState.rows, { it.testDelayMillis }, { it.guid })
+    }
+    val canReorder = groupState.canReorder(groupId, searchQuery) && !favoritesOnly && !readyOnly
     val groupLocateTarget = locateTarget?.takeIf { it.groupId == groupId }
     val actions = remember(
         onSelectServer,
@@ -186,7 +201,9 @@ fun GroupPagerPage(
     }
 
     ServerListPage(
-        rows = groupState.rows,
+        rows = rows,
+        bestGuid = bestGuid,
+        header = header,
         selectedGuid = selectedGuid,
         locateTarget = groupLocateTarget,
         canReorder = canReorder,
@@ -211,6 +228,8 @@ private class ServerRowActions(
 @Composable
 private fun ServerListPage(
     rows: List<ServerRowUiModel>,
+    bestGuid: String?,
+    header: (@Composable () -> Unit)?,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
     canReorder: Boolean,
@@ -233,7 +252,7 @@ private fun ServerListPage(
             }
         } else null
 
-        LocateTargetEffect(locateTarget, rows, gridState, onLocateHandled)
+        LocateTargetEffect(locateTarget, rows, gridState, onLocateHandled, if (header != null) 1 else 0)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
@@ -244,12 +263,16 @@ private fun ServerListPage(
                 .verticalScrollbar(gridState),
             contentPadding = contentPadding
         ) {
+            if (header != null) {
+                item(key = "myvpn-header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
+            }
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 val content: @Composable () -> Unit = {
                     ServerItemColumn(
                         row = row,
                         isSelected = row.guid == selectedGuid,
                         doubleColumnDisplay = true,
+                        isBest = row.guid == bestGuid,
                         actions = actions
                     )
                 }
@@ -275,7 +298,7 @@ private fun ServerListPage(
             }
         } else null
 
-        LocateTargetEffect(locateTarget, rows, listState, onLocateHandled)
+        LocateTargetEffect(locateTarget, rows, listState, onLocateHandled, if (header != null) 1 else 0)
 
         LazyColumn(
             state = listState,
@@ -284,6 +307,9 @@ private fun ServerListPage(
                 .verticalScrollbar(listState),
             contentPadding = contentPadding
         ) {
+            if (header != null) {
+                item(key = "myvpn-header") { header() }
+            }
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 if (canReorder && reorderableState != null) {
                     ReorderableItem(
@@ -324,11 +350,13 @@ private fun LocateTargetEffect(
     rows: List<ServerRowUiModel>,
     state: LazyListState,
     onHandled: () -> Unit,
+    indexOffset: Int = 0,
 ) {
     if (target == null) return
     LaunchedEffect(target, rows) {
-        val index = rows.indexOfFirst { it.guid == target.serverGuid }
-        if (index < 0) return@LaunchedEffect
+        val found = rows.indexOfFirst { it.guid == target.serverGuid }
+        if (found < 0) return@LaunchedEffect
+        val index = found + indexOffset
         val offset = if (index == 0) 0 else -state.layoutInfo.viewportSize.height / 3
         state.scrollToItem(index, offset)
         onHandled()
@@ -341,11 +369,13 @@ private fun LocateTargetEffect(
     rows: List<ServerRowUiModel>,
     state: LazyGridState,
     onHandled: () -> Unit,
+    indexOffset: Int = 0,
 ) {
     if (target == null) return
     LaunchedEffect(target, rows) {
-        val index = rows.indexOfFirst { it.guid == target.serverGuid }
-        if (index < 0) return@LaunchedEffect
+        val found = rows.indexOfFirst { it.guid == target.serverGuid }
+        if (found < 0) return@LaunchedEffect
+        val index = found + indexOffset
         val offset = if (index == 0) 0 else -state.layoutInfo.viewportSize.height / 3
         state.scrollToItem(index, offset)
         onHandled()
@@ -371,22 +401,24 @@ private fun ServerItemColumn(
     row: ServerRowUiModel,
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,
+    isBest: Boolean = false,
     actions: ServerRowActions
 ) {
-    // My VPN v3: 2-column card (flag, protocol, name, ping pill, favourite star)
+    // My VPN 1.0.1: compact card «آلمان ۵۷» + bigger flag, protocol below (original remarks in the long-press menu)
     val favorites by Favorites.state.collectAsStateWithLifecycle()
     val isFavorite = remember(row.profile, favorites) { Favorites.fingerprint(row.profile) in favorites }
     val flag = remember(row.remarks) { com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks) }
-    val title = remember(row.remarks) { com.v2ray.ang.handler.ServerFlag.stripFlags(row.remarks).ifBlank { row.remarks } }
+    val title = remember(row.remarks) { com.v2ray.ang.handler.ServerName.display(row.remarks) }
     val selectedStateDescription = if (isSelected) stringResource(R.string.acc_selected_server) else null
     MyVpnServerCard(
         title = title,
         flag = flag,
-        protocol = row.typeDescription,
+        protocol = row.profile.configType.name,
         delayMillis = row.testDelayMillis,
         showPing = LocalShowPing.current,
         isSelected = isSelected,
         isFavorite = isFavorite,
+        isBest = isBest,
         onClick = { actions.select(row.guid) },
         onLongClick = { actions.more(row.guid, row.profile) },
         onToggleFavorite = { Favorites.toggle(row.profile) },
@@ -414,9 +446,8 @@ private fun ServerListItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 5.dp)
-            .clip(MyVpnCardShape)
-            .background(p.card)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .glass(MyVpnCardShape, elevation = 3.dp)
             .then(if (isSelected) Modifier.border(1.5.dp, p.accent1.copy(alpha = 0.8f), MyVpnCardShape) else Modifier)
             .semantics {
                 if (selectedStateDescription != null) {
@@ -441,7 +472,7 @@ private fun ServerListItem(
                 .padding(start = 12.dp, end = 6.dp)
         ) {
             Text(
-                row.remarks,
+                com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks).orEmpty() + " " + com.v2ray.ang.handler.ServerName.display(row.remarks),
                 style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
                 fontWeight = FontWeight.Bold,
                 color = p.fg,

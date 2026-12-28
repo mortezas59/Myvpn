@@ -1,6 +1,11 @@
 package com.v2ray.ang.ui.mobile
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +65,36 @@ class IpTestActivity : BaseComponentActivity() {
         false
     }
 
+    private val vpnPermission = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) startCoreAndRetest()
+    }
+    private val retestRequest = androidx.compose.runtime.mutableIntStateOf(0)
+
+    /** «اتصال و تست»: connect the selected server, then test again once the tunnel is up. */
+    private fun connectAndTest() {
+        if (com.v2ray.ang.handler.MmkvManager.getSelectServer().isNullOrEmpty()) {
+            android.widget.Toast.makeText(this, R.string.myvpn_pick_server_hint, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!com.v2ray.ang.handler.ConnectGuard.hasInternet(this)) {
+            android.widget.Toast.makeText(this, R.string.myvpn_no_internet, android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (SettingsManager.isVpnMode()) {
+            val intent = android.net.VpnService.prepare(this)
+            if (intent != null) {
+                vpnPermission.launch(intent)
+                return
+            }
+        }
+        startCoreAndRetest()
+    }
+
+    private fun startCoreAndRetest() {
+        com.v2ray.ang.core.LauncherManager.startService(this)
+        retestRequest.intValue++
+    }
+
     @Composable
     override fun ScreenContent() {
         val p = LocalMyVpnPalette.current
@@ -68,11 +103,21 @@ class IpTestActivity : BaseComponentActivity() {
         var result by remember { mutableStateOf<IpCheck.Result?>(null) }
         var round by remember { mutableIntStateOf(0) }
         var autoRefresh by rememberMmkvBool(MyVpnPrefs.PREF_AUTO_IP_REFRESH, true)
+        val retest = retestRequest.intValue
 
-        LaunchedEffect(round) {
+        LaunchedEffect(round, retest) {
             running = true
             val (up, r) = withContext(Dispatchers.IO) {
-                val up = isProxyUp()
+                // after «اتصال و تست» wait up to ~15 s for the tunnel
+                var up = isProxyUp()
+                if (!up && retest > 0) {
+                    repeat(15) {
+                        if (!up) {
+                            kotlinx.coroutines.delay(1000)
+                            up = isProxyUp()
+                        }
+                    }
+                }
                 up to IpCheck.runFull(up)
             }
             connected = up
@@ -82,6 +127,7 @@ class IpTestActivity : BaseComponentActivity() {
 
         Scaffold(
             contentWindowInsets = WindowInsets(0),
+            containerColor = Color.Transparent,
             topBar = { AppTopBar(title = stringResource(R.string.myvpn_ip_title), onBackClick = { finish() }) }
         ) { padding ->
             Column(
@@ -92,88 +138,131 @@ class IpTestActivity : BaseComponentActivity() {
                     .padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Exit IP card
-                MyVpnCard {
-                    Text(stringResource(R.string.myvpn_ip_exit), color = p.sub, fontSize = 13.sp)
-                    val exit = result?.exit
-                    when {
-                        running -> Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.padding(8.dp), color = p.accent1)
-                            Text(stringResource(R.string.myvpn_ip_testing), color = p.fg)
+                val exit = result?.exit
+                val ipLeak = result?.ipLeak ?: IpCheck.Leak.UNKNOWN
+                // (1) big result shield
+                MyVpnCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 20.dp, horizontal = 16.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        val hidden = connected && exit != null && ipLeak != IpCheck.Leak.LEAK
+                        val (tint, text) = when {
+                            running -> com.v2ray.ang.ui.mobile.compose.IconTint.Blue to stringResource(R.string.myvpn_ip_testing)
+                            !connected -> com.v2ray.ang.ui.mobile.compose.IconTint.Red to stringResource(R.string.myvpn_ip_visible)
+                            exit == null -> com.v2ray.ang.ui.mobile.compose.IconTint.Orange to stringResource(R.string.myvpn_ip_failed)
+                            hidden -> com.v2ray.ang.ui.mobile.compose.IconTint.Green to stringResource(R.string.myvpn_ip_hidden)
+                            else -> com.v2ray.ang.ui.mobile.compose.IconTint.Red to stringResource(R.string.myvpn_ip_visible)
                         }
-
-                        !connected -> Text(stringResource(R.string.myvpn_ip_not_connected), color = p.fg, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
-                        exit == null -> Text(stringResource(R.string.myvpn_ip_failed), color = p.bad, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
-                        else -> {
+                        if (running) {
+                            CircularProgressIndicator(Modifier.size(64.dp), color = p.accent1)
+                        } else {
+                            com.v2ray.ang.ui.mobile.compose.GlossyIconSquare(R.drawable.ic_mv_shield, tint, size = 72.dp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Text(text, color = tint.last(), fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        if (!running && exit != null) {
+                            Spacer(Modifier.height(6.dp))
                             Text(
                                 exit.ip,
                                 style = TextStyle(
                                     brush = Brush.horizontalGradient(listOf(p.accent1, p.accent2)),
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = if (exit.ip.length > 18) 20.sp else 30.sp
+                                    fontSize = if (exit.ip.length > 18) 16.sp else 22.sp
                                 )
                             )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                stringResource(R.string.myvpn_ip_country, (IpCheck.flag(exit.countryCode) + " " + IpCheck.countryName(exit)).trim()),
-                                color = p.fg, fontWeight = FontWeight.Bold, fontSize = 17.sp
+                        }
+                        if (!running && !connected) {
+                            Spacer(Modifier.height(14.dp))
+                            // (6) not connected: one button instead of the long text
+                            com.v2ray.ang.ui.mobile.compose.PrimaryButton(
+                                text = stringResource(R.string.myvpn_ip_connect_and_test),
+                                iconRes = R.drawable.ic_bolt_24dp,
+                                onClick = { connectAndTest() },
+                                modifier = Modifier.fillMaxWidth()
                             )
-                            if (exit.city.isNotBlank()) Text(stringResource(R.string.myvpn_ip_city, exit.city), color = p.sub, fontSize = 13.sp)
-                            if (exit.isp.isNotBlank()) Text(stringResource(R.string.myvpn_ip_isp, exit.isp), color = p.sub, fontSize = 13.sp)
-                            if (exit.latencyMs > 0) Text(stringResource(R.string.myvpn_ip_latency, exit.latencyMs), color = p.sub, fontSize = 13.sp)
-                        }
-                    }
-                    result?.real?.let { real ->
-                        if (!running) {
-                            Spacer(Modifier.height(6.dp))
-                            Text(stringResource(R.string.myvpn_ip_real, "${IpCheck.flag(real.countryCode)} ${real.ip}"), color = p.sub, fontSize = 12.sp)
                         }
                     }
                 }
 
-                // Leak card
+                // (2) two tiles: real / with VPN
+                if (!running) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IpTile(stringResource(R.string.myvpn_ip_tile_real), result?.real, R.drawable.ic_mv_home, com.v2ray.ang.ui.mobile.compose.IconTint.Orange, Modifier.weight(1f))
+                        IpTile(stringResource(R.string.myvpn_ip_tile_vpn), if (connected) exit else null, R.drawable.ic_mv_globe, com.v2ray.ang.ui.mobile.compose.IconTint.Teal, Modifier.weight(1f))
+                    }
+                }
+
+                // (3) leak badges
                 if (connected && !running) {
-                    MyVpnCard {
-                        Text(stringResource(R.string.myvpn_ip_leak_title), color = p.fg, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Spacer(Modifier.height(8.dp))
-                        LeakRow(stringResource(R.string.myvpn_ip_leak_ip), result?.ipLeak ?: IpCheck.Leak.UNKNOWN)
-                        Spacer(Modifier.height(8.dp))
-                        LeakRow(stringResource(R.string.myvpn_ip_leak_dns), result?.dnsLeak ?: IpCheck.Leak.UNKNOWN)
-                        result?.dns?.let { dns ->
-                            Text(stringResource(R.string.myvpn_ip_dns_resolver, "${dns.resolverIp} (${dns.geo})"), color = p.sub, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
+                    LeakBadge(stringResource(R.string.myvpn_ip_leak_ip), ipLeak, stringResource(R.string.myvpn_ip_leak_ip_fix))
+                    LeakBadge(stringResource(R.string.myvpn_ip_leak_dns), result?.dnsLeak ?: IpCheck.Leak.UNKNOWN, stringResource(R.string.myvpn_ip_leak_dns_fix))
                 }
 
-                MyVpnSwitchCard(
+                com.v2ray.ang.ui.mobile.compose.GlassSwitchRow(
                     title = stringResource(R.string.myvpn_auto_ip_title),
-                    summary = stringResource(R.string.myvpn_auto_ip_summary),
+                    subtitle = stringResource(R.string.myvpn_auto_ip_summary),
                     checked = autoRefresh,
-                    onCheckedChange = { autoRefresh = it }
+                    onCheckedChange = { autoRefresh = it },
+                    iconRes = R.drawable.ic_refresh_24dp,
+                    tint = com.v2ray.ang.ui.mobile.compose.IconTint.Blue
                 )
 
-                GradientButton(
+                com.v2ray.ang.ui.mobile.compose.PrimaryButton(
                     text = stringResource(R.string.myvpn_ip_retest),
                     onClick = { if (!running) round++ },
                     enabled = !running,
+                    loading = running,
+                    iconRes = R.drawable.ic_refresh_24dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 30.dp)
+                        .padding(horizontal = 24.dp)
                 )
+                Spacer(Modifier.height(8.dp))
                 NavigationBarsSpacer()
             }
         }
     }
 
     @Composable
-    private fun LeakRow(label: String, leak: IpCheck.Leak) {
+    private fun IpTile(title: String, info: IpCheck.IpInfo?, icon: Int, tint: List<Color>, modifier: Modifier) {
         val p = LocalMyVpnPalette.current
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = p.fg, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            when (leak) {
-                IpCheck.Leak.NONE -> StatusChip(stringResource(R.string.myvpn_leak_none), p.good)
-                IpCheck.Leak.LEAK -> StatusChip(stringResource(R.string.myvpn_leak_yes), p.bad)
-                IpCheck.Leak.UNKNOWN -> StatusChip(stringResource(R.string.myvpn_leak_unknown), Color.Gray)
+        MyVpnCard(modifier, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.v2ray.ang.ui.mobile.compose.GlossyIconSquare(icon, tint, size = 34.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(title, color = p.fg, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+            Spacer(Modifier.height(10.dp))
+            if (info == null) {
+                Text("—", color = p.sub, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text(IpCheck.flag(info.countryCode).ifBlank { "🌐" }, fontSize = 30.sp)
+                Text(IpCheck.countryName(info), color = p.fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                if (info.city.isNotBlank()) Text(info.city, color = p.sub, fontSize = 13.sp, maxLines = 1)
+                if (info.isp.isNotBlank()) Text(info.isp, color = p.sub, fontSize = 12.sp, maxLines = 2)
+            }
+        }
+    }
+
+    @Composable
+    private fun LeakBadge(label: String, leak: IpCheck.Leak, fix: String) {
+        val p = LocalMyVpnPalette.current
+        val orange = Color(0xFFF47A16)
+        val (color, state) = when (leak) {
+            IpCheck.Leak.NONE -> p.good to stringResource(R.string.myvpn_leak_safe)
+            IpCheck.Leak.LEAK -> orange to stringResource(R.string.myvpn_leak_yes)
+            IpCheck.Leak.UNKNOWN -> p.sub to stringResource(R.string.myvpn_leak_unknown)
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                .background(color.copy(alpha = 0.12f))
+                .border(1.dp, color.copy(alpha = 0.35f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Text("$label: $state", color = color, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (leak == IpCheck.Leak.LEAK) {
+                Spacer(Modifier.height(4.dp))
+                Text(fix, color = p.fg, fontSize = 13.sp)
             }
         }
     }

@@ -8,7 +8,7 @@
 
 [![Release](https://img.shields.io/github/v/release/mortezas59/Myvpn?label=version&color=7c3aed)](https://github.com/mortezas59/Myvpn/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white)](https://github.com/mortezas59/Myvpn/releases/latest)
-[![Telegram](https://img.shields.io/badge/Telegram-Channel-26a5e4?logo=telegram&logoColor=white)](https://t.me/myapps717)
+[![Telegram](https://img.shields.io/badge/Telegram-Channel-26a5e4?logo=telegram&logoColor=white)](https://t.me/AIAppStudio)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
 ### [📥 دانلود آخرین نسخه](https://github.com/mortezas59/Myvpn/releases/latest)
@@ -46,7 +46,7 @@ My VPN با اشتراک‌های آماده نصب می‌شود؛ نیازی �
 
 ## 👨‍💻 سازنده
 **طراحی و ساخت: مهندس صفی‌زاده**
-📢 کانال تلگرام: [t.me/myapps717](https://t.me/myapps717)
+📢 کانال تلگرام: [t.me/AIAppStudio](https://t.me/AIAppStudio)
 
 ## 📜 مجوز
 این برنامه بر پایه پروژه متن‌باز [v2rayNG](https://github.com/2dust/v2rayNG) و هسته [Xray](https://github.com/XTLS/Xray-core) ساخته شده و تحت مجوز [GPL-3.0](LICENSE) منتشر می‌شود. متن اصلی v2rayNG در [docs/README_v2rayNG.md](docs/README_v2rayNG.md) است.

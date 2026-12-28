@@ -25,8 +25,8 @@ android {
         applicationId = "com.myvpn.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 801
-        versionName = "1.0.0"
+        versionCode = 802
+        versionName = "1.0.1"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {

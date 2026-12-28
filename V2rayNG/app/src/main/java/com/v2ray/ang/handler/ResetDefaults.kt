@@ -19,6 +19,10 @@ object ResetDefaults {
         AdBlock.PREF_FILTER_VERSION,
         RecentServers.PREF_LAST,
         RecentServers.PREF_RECENT,
+        SettingsBackup.PREF_LAST_FULL,
+        SettingsBackup.PREF_LAST_SETTINGS,
+        SettingsBackup.PREF_AUTO_WEEKLY,
+        MyVpnPrefs.PREF_WHATS_NEW_SEEN,
         AppConfig.PREF_RUNTIME_SOCKS_PORT,
     )
 
@@ -33,10 +37,14 @@ object ResetDefaults {
         "myvpn_defaults_v1" to true,
         MyVpnPrefs.DEFAULTS_V2_KEY to true,
         MyVpnPrefs.DEFAULTS_V3_KEY to true,
+        MyVpn101.MIGRATION_KEY to true,
+        SubBrand.RENAME_KEY to true,
+        MyVpnPrefs.PREF_COACH_SHOWN to true,
     ) + MyVpnPrefs.V3_DEFAULTS_BOOL
     val DEFAULTS_STRING = linkedMapOf(
         AppConfig.PREF_LANGUAGE to "fa",
         AppConfig.PREF_UI_MODE_NIGHT to MyVpnPrefs.DEFAULT_UI_MODE,
+        AppConfig.PREF_DOMESTIC_DNS to AppConfig.DNS_DIRECT,
     )
 
     /** Pure: keys to delete from the settings store. */

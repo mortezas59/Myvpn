@@ -34,11 +34,11 @@ import com.v2ray.ang.R
 fun PreferenceGroupHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.secondary,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+        color = LocalMyVpnPalette.current.accent2,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)
     )
 }
 
@@ -53,19 +53,19 @@ fun CollapsiblePreferenceGroupHeader(
         modifier = modifier
             .fillMaxWidth()
             .clickable { onExpandedChange(!expanded) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = LocalMyVpnPalette.current.accent2,
             modifier = Modifier.weight(1f)
         )
         Icon(
             painter = painterResource(R.drawable.ic_expand_more_24dp),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
+            tint = LocalMyVpnPalette.current.accent2,
             modifier = Modifier
                 .size(24.dp)
                 .rotate(if (expanded) 180f else 0f)
@@ -100,14 +100,14 @@ private fun SettingsItemRow(
                 painter = icon,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp),
-                tint = titleColor
+                tint = if (enabled) LocalMyVpnPalette.current.accent1 else titleColor
             )
             Spacer(modifier = Modifier.width(16.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
                 color = titleColor
             )
             if (!description.isNullOrEmpty()) {
@@ -261,18 +261,31 @@ fun SettingsSwitchItem(
         } else null,
         modifier = modifier.then(LocalEditorFocus.current?.target() ?: Modifier),
         trailing = {
-            Switch(
+            MyVpnSwitch(
                 checked = checked,
                 onCheckedChange = if (enabled) onCheckedChange else null,
                 modifier = Modifier
-                    .scale(0.8f)
+                    .scale(0.85f)
                     .then(LocalEditorFocus.current?.target() ?: Modifier),
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                    checkedTrackColor = MaterialTheme.colorScheme.secondary
-                ),
                 enabled = enabled
             )
         }
+    )
+}
+
+
+/**
+ * My VPN 1.0.1 (#28): glass card that groups the rows of one settings section, so long upstream
+ * screens (تنظیمات پیشرفته، مسیریابی …) look like the rest of the app.
+ */
+@Composable
+fun SettingsGroupCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .glass()
+            .padding(vertical = 4.dp),
+        content = content
     )
 }

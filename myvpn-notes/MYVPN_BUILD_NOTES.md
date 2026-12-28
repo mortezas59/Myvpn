@@ -96,3 +96,33 @@ UI
 - RTL: ic_arrow_back_24dp autoMirrored; new ic_chevron_forward_24dp (autoMirrored) in drawer, SettingsMenuItem,
   MyVpnNavCard, ChevronCard. New icons: ic_restart, ic_speed, ic_bolt, ic_star, ic_ip, ic_content_paste.
 - Strings: res/values{,-fa}/strings_myvpn3.xml; favourites title now "سرورهای منتخب"; auto-update summary "هر ۳ ساعت".
+
+## 1.0.1 — built 2026-12-28
+versionName 1.0.1, base versionCode 802 -> arm64 APK versionCode 4000802. arm64-v8a only, playstore flavor.
+Build (background required): work/vpnbuild/runb.sh :app:testPlaystoreDebugUnitTest :app:assemblePlaystoreRelease
+(runb.sh = cd V2rayNG && . ../../vpnbuild/env.sh && ./gradlew --no-daemon -PABI_FILTERS=arm64-v8a "$@" -x lint;
+start with setsid nohup ... & disown). No NDK in the sandbox: stripPlaystoreReleaseDebugSymbols warns and packages the
+native libs unstripped (unchanged libs). Tests: 294 pass (269 old + MyVpn101Test, MyVpn101UiTest, AdBlockRealConfigTest).
+Output: app/build/outputs/apk/playstore/release/MyVPN_1.0.1_arm64-v8a.apk -> project root MyVPN-1.0.1-arm64-v8a.apk.
+Screenshots: not possible here (Robolectric native runtime / Paparazzi layoutlib / emulator have no linux-arm64 build).
+Ad-block real test: work/adtest (run_test.py + RESULTS.md, Xray 26.12.22 linux-arm64, config from AdBlock.apply()).
+
+### Files (1.0.1)
+- handler/MyVpn101.kt (new): SettingsStore + MyVpn101 migration (local DNS off, Shecan domestic DNS, auto test on, light
+  theme; key myvpn_migration_101), SubBrand (الماس/یاقوت rename by URL + gem icons), BackgroundTest (first 100, stop at 12
+  good), ConnectGuard (no-internet), AdBlockStats (runtime domain count), SettingsBackup (settings-only zip + auto-backup
+  pruning), ServerName (Persian country + number, ping classes, timer/speed text).
+- handler/AutoBackup.kt (new): weekly full backup to Download/MyVPN (RemoteWorkManager), keep 3.
+- AppConfig.DNS_DIRECT = 178.22.122.100; TG_CHANNEL_URL / MyVpnPrefs.TELEGRAM_URL = https://t.me/AIAppStudio.
+- MyVpnPrefs: local DNS default false, DEFAULT_UI_MODE "1", normalizeUiMode -> light unless "2"; new pref keys.
+- ResetDefaults: migration keys + domestic DNS; Theme.resolveDarkTheme = mode == "2".
+- SubscriptionUpdateService: auto test default ON, fast test, notification cancelled at the end.
+- AdBlock: updateIfDue(requireEnabled=false) for the manual button, stats(), lastUpdateTime().
+- UI: compose/MyVpnDesign.kt (glass, GlossyIconSquare, GlassRow/Group, PrimaryButton, SecondaryButton, chips, switch,
+  StatusBadge); main/component/MyVpnHome.kt rewritten; MainScreen (3 glass cards in the list header, recents, capsule,
+  coach marks, failure sheet, live timer/speed via TrafficStats, green tint); MainGroupTab (equal tabs + gems);
+  MainDrawer (2 glass groups, 3D logo, status capsule, ad-block item); MainTopBar (sun/moon toggle).
+- New screens: BasicSettingsActivity (تنظیمات اولیه), AdBlockActivity (مسدودسازی تبلیغات). Rewritten: GeneralSettings,
+  About, Backup (+ settings-only backup/restore, weekly auto), Reports, IpTest. QSTileService: "M" icon + "My VPN".
+- Drawables: drawable/ic_mv_*.xml, drawable-nodpi/myvpn_3d.png + myvpn_ic_{github,telegram,share,update}.png.
+- Strings: res/values{,-fa}/strings_myvpn101.xml.

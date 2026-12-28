@@ -58,6 +58,7 @@ import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.CollapsiblePreferenceGroupHeader
+import com.v2ray.ang.ui.mobile.compose.SettingsGroupCard
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SettingsEditItem
 import com.v2ray.ang.ui.mobile.compose.SettingsListItem
@@ -136,7 +137,7 @@ fun SettingsScreen(
     var advancedSettingsExpanded by rememberSaveable { mutableStateOf(true) }
     var modeSettingsExpanded by rememberSaveable { mutableStateOf(true) }
 
-    var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, true)
+    var localDns by rememberMmkvBool(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
     var fakeDns by rememberMmkvBool(AppConfig.PREF_FAKE_DNS_ENABLED, false)
     var appendHttpProxy by rememberMmkvBool(AppConfig.PREF_APPEND_HTTP_PROXY, false)
     var vpnDns by rememberMmkvString(AppConfig.PREF_VPN_DNS, "")
@@ -201,6 +202,7 @@ fun SettingsScreen(
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, true)
+    var autoTestAfterUpdate by rememberMmkvBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, true)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, true)
     var autoReconnect by rememberMmkvBool(AppConfig.PREF_AUTO_RECONNECT, true)
     var adBlock by rememberMmkvBool(AdBlock.PREF_ENABLED, false)
@@ -261,7 +263,7 @@ fun SettingsScreen(
                 expanded = uiSettingsExpanded,
                 onExpandedChange = { uiSettingsExpanded = it }
             )
-            if (uiSettingsExpanded) {
+            if (uiSettingsExpanded) SettingsGroupCard {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_speed_enabled),
                     summary = stringResource(R.string.summary_pref_speed_enabled),
@@ -299,7 +301,7 @@ fun SettingsScreen(
                 expanded = vpnSettingsExpanded,
                 onExpandedChange = { vpnSettingsExpanded = it }
             )
-            if (vpnSettingsExpanded) {
+            if (vpnSettingsExpanded) SettingsGroupCard {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_ipv6_enabled),
                     summary = stringResource(R.string.summary_pref_ipv6_enabled),
@@ -396,7 +398,7 @@ fun SettingsScreen(
                 expanded = coreSettingsExpanded,
                 onExpandedChange = { coreSettingsExpanded = it }
             )
-            if (coreSettingsExpanded) {
+            if (coreSettingsExpanded) SettingsGroupCard {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_sniffing_enabled),
                     summary = stringResource(R.string.summary_pref_sniffing_enabled),
@@ -523,7 +525,7 @@ fun SettingsScreen(
                 expanded = fragmentSettingsExpanded,
                 onExpandedChange = { fragmentSettingsExpanded = it }
             )
-            if (fragmentSettingsExpanded) {
+            if (fragmentSettingsExpanded) SettingsGroupCard {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_fragment_enabled),
                     checked = fragment,
@@ -563,7 +565,7 @@ fun SettingsScreen(
                 expanded = observatorySettingsExpanded,
                 onExpandedChange = { observatorySettingsExpanded = it }
             )
-            if (observatorySettingsExpanded) {
+            if (observatorySettingsExpanded) SettingsGroupCard {
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_observatory_least_ping_interval),
                     value = observatoryLeastPingInterval,
@@ -615,7 +617,7 @@ fun SettingsScreen(
                 expanded = advancedSettingsExpanded,
                 onExpandedChange = { advancedSettingsExpanded = it }
             )
-            if (advancedSettingsExpanded) {
+            if (advancedSettingsExpanded) SettingsGroupCard {
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_is_booted),
                     summary = stringResource(R.string.summary_pref_is_booted),
@@ -646,6 +648,12 @@ fun SettingsScreen(
                     onValueChanged = { ipApiUrl = it }
                 )
                 SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_auto_test_after_update_subscription),
+                    summary = stringResource(R.string.myvpn_auto_test_summary),
+                    checked = autoTestAfterUpdate,
+                    onCheckedChange = { autoTestAfterUpdate = it }
+                )
+                SettingsSwitchItem(
                     title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
                     summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
                     checked = autoRemoveInvalidAfterTest,
@@ -664,7 +672,7 @@ fun SettingsScreen(
                 expanded = modeSettingsExpanded,
                 onExpandedChange = { modeSettingsExpanded = it }
             )
-            if (modeSettingsExpanded) {
+            if (modeSettingsExpanded) SettingsGroupCard {
                 SettingsListItem(
                     title = stringResource(R.string.title_mode),
                     entries = modeEntries,

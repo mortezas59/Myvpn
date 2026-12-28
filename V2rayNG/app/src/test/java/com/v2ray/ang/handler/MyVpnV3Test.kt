@@ -239,12 +239,14 @@ class MyVpnV3Test {
         val d = MyVpnPrefs.V3_DEFAULTS_BOOL
         listOf(
             AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, AppConfig.PREF_AUTO_SORT_AFTER_TEST,
-            AppConfig.PREF_IPV6_ENABLED, AppConfig.PREF_LOCAL_DNS_ENABLED, AppConfig.PREF_SPEED_ENABLED,
+            AppConfig.PREF_IPV6_ENABLED, AppConfig.PREF_SPEED_ENABLED,
             AppConfig.PREF_CONFIRM_REMOVE, AppConfig.PREF_DOUBLE_COLUMN_DISPLAY,
             MyVpnPrefs.PREF_SHOW_PING, MyVpnPrefs.PREF_SHOW_SMART_BUTTON,
         ).forEach { assertEquals(true, d[it], it) }
         assertEquals(false, d[AppConfig.PREF_PREFER_IPV6])
         assertEquals(false, d[AppConfig.PREF_FAKE_DNS_ENABLED])
+        // 1.0.1 (#1 Aparat fix): local DNS is now OFF by default
+        assertEquals(false, d[AppConfig.PREF_LOCAL_DNS_ENABLED])
         // reset writes the same defaults
         d.forEach { (k, v) -> assertEquals(v, ResetDefaults.DEFAULTS_BOOL[k], k) }
         assertTrue(RecentServers.PREF_RECENT in ResetDefaults.PRESERVED_KEYS)

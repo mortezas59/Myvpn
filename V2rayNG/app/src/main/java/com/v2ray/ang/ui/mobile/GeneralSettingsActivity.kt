@@ -2,8 +2,8 @@ package com.v2ray.ang.ui.mobile
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,28 +34,26 @@ import androidx.compose.ui.unit.sp
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.Language
-import com.v2ray.ang.handler.AdBlock
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
-import com.v2ray.ang.handler.MmkvManager.rememberMmkvString
-import com.v2ray.ang.handler.MyVpnPrefs
 import com.v2ray.ang.handler.ResetDefaults
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.helper.BatteryOptimizationHelper
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.ui.mobile.compose.GlassRow
+import com.v2ray.ang.ui.mobile.compose.IconTint
 import com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette
 import com.v2ray.ang.ui.mobile.compose.MyVpnCard
-import com.v2ray.ang.ui.mobile.compose.MyVpnSwitchCard
+import com.v2ray.ang.ui.mobile.compose.MyVpnDims
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
-import com.v2ray.ang.ui.mobile.compose.SettingsListItem
+import com.v2ray.ang.ui.mobile.compose.SelectListDialog
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 
 /**
- * My VPN v3: "تنظیمات کلی برنامه" (side menu). Order fixed by the user:
- * تم برنامه، زبان، تنظیمات پیشرفته، تنظیمات مسیریابی، مسدودسازی تبلیغات، اتصال مجدد خودکار،
- * به‌روزرسانی خودکار اشتراک، نمایش پینگ روی کارت سرورها، نمایش دکمه اتصال هوشمند، بازنشانی تنظیمات.
+ * My VPN 1.0.1 (#24): «تنظیمات کلی برنامه» = 4 glass rows with coloured icon squares:
+ * زبان برنامه، تنظیمات اولیه، تنظیمات پیشرفته، بازنشانی تنظیمات (red). The theme lives in the
+ * header sun/moon switch and the ad blocker has its own page in the side menu.
  */
 class GeneralSettingsActivity : BaseComponentActivity() {
 
@@ -69,14 +67,13 @@ class GeneralSettingsActivity : BaseComponentActivity() {
 
     @Composable
     override fun ScreenContent() {
-        // Re-read every toggle after a reset
         androidx.compose.runtime.key(resetCount.value) {
             GeneralSettingsScreen(
                 batteryExempt = batteryExempt.value,
                 onBatteryClicked = { BatteryOptimizationHelper.request(this) },
                 onBack = { finish() },
+                onBasic = { startActivity(Intent(this, BasicSettingsActivity::class.java)) },
                 onAdvanced = { startActivity(Intent(this, SettingsActivity::class.java)) },
-                onRouting = { startActivity(Intent(this, RoutingSettingActivity::class.java)) },
                 onReset = { resetToDefaults() },
             )
         }
@@ -98,28 +95,21 @@ fun GeneralSettingsScreen(
     batteryExempt: Boolean,
     onBatteryClicked: () -> Unit,
     onBack: () -> Unit,
+    onBasic: () -> Unit,
     onAdvanced: () -> Unit,
-    onRouting: () -> Unit,
     onReset: () -> Unit,
 ) {
-    val p = LocalMyVpnPalette.current
-    var uiModeNight by rememberMmkvString(AppConfig.PREF_UI_MODE_NIGHT, MyVpnPrefs.DEFAULT_UI_MODE)
     var language by remember {
         mutableStateOf(MmkvManager.decodeSettingsString(AppConfig.PREF_LANGUAGE, "fa") ?: "fa")
     }
-    var adBlock by rememberMmkvBool(AdBlock.PREF_ENABLED, false)
-    var autoReconnect by rememberMmkvBool(AppConfig.PREF_AUTO_RECONNECT, true)
-    var autoUpdateSub by rememberMmkvBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, true)
-    var showPing by rememberMmkvBool(MyVpnPrefs.PREF_SHOW_PING, true)
-    var showSmart by rememberMmkvBool(MyVpnPrefs.PREF_SHOW_SMART_BUTTON, true)
     var showResetConfirm by remember { mutableStateOf(false) }
-
-    val themeEntries = listOf(stringResource(R.string.myvpn_theme_light), stringResource(R.string.myvpn_theme_dark))
-    val themeValues = listOf("1", "2")
-    val cardPad = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+    var showLanguage by remember { mutableStateOf(false) }
+    val languageOptions = Language.languageEntries.zip(Language.languageValues)
+    val languageName = languageOptions.firstOrNull { it.second == language }?.first ?: language
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = { AppTopBar(title = stringResource(R.string.myvpn_general_title), onBackClick = onBack) }
     ) { innerPadding ->
         Column(
@@ -127,93 +117,73 @@ fun GeneralSettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = MyVpnDims.ScreenPadding, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(MyVpnDims.CardGap + 4.dp)
         ) {
             if (!batteryExempt) {
-                BatteryWarningCard(onClick = onBatteryClicked, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+                BatteryWarningCard(onClick = onBatteryClicked)
             }
-            MyVpnCard(cardPad, contentPadding = PaddingValues(vertical = 4.dp)) {
-                SettingsListItem(
-                    title = stringResource(R.string.myvpn_theme_app),
-                    entries = themeEntries,
-                    values = themeValues,
-                    selectedValue = MyVpnPrefs.normalizeUiMode(uiModeNight),
-                    onSelected = {
-                        uiModeNight = it
-                        ThemeManager.setThemeMode(it)
-                    }
-                )
-                SettingsListItem(
-                    title = stringResource(R.string.myvpn_language),
-                    entries = Language.languageEntries,
-                    values = Language.languageValues,
-                    selectedValue = language,
-                    onSelected = {
-                        language = it
-                        AppLocaleManager.setApplicationLanguage(it)
-                    }
-                )
-            }
-            ChevronCard(stringResource(R.string.myvpn_advanced), stringResource(R.string.myvpn_advanced_summary), onAdvanced, cardPad)
-            ChevronCard(stringResource(R.string.myvpn_routing), null, onRouting, cardPad)
-            MyVpnSwitchCard(
-                title = stringResource(R.string.myvpn_adblock_title),
-                summary = stringResource(R.string.myvpn_adblock_summary),
-                checked = adBlock,
-                onCheckedChange = { adBlock = it },
-                modifier = cardPad
+            GlassRow(
+                title = stringResource(R.string.myvpn_language),
+                subtitle = languageName,
+                iconRes = R.drawable.ic_translate_24dp,
+                tint = IconTint.Blue,
+                onClick = { showLanguage = true }
             )
-            MyVpnSwitchCard(
-                title = stringResource(R.string.title_pref_auto_reconnect),
-                summary = stringResource(R.string.summary_pref_auto_reconnect),
-                checked = autoReconnect,
-                onCheckedChange = { autoReconnect = it },
-                modifier = cardPad
+            GlassRow(
+                title = stringResource(R.string.myvpn_basic_title),
+                subtitle = stringResource(R.string.myvpn_basic_summary),
+                iconRes = R.drawable.ic_mv_tune,
+                tint = IconTint.Green,
+                onClick = onBasic
             )
-            MyVpnSwitchCard(
-                title = stringResource(R.string.myvpn_auto_update_title),
-                summary = stringResource(R.string.myvpn_auto_update_summary),
-                checked = autoUpdateSub,
-                onCheckedChange = { autoUpdateSub = it },
-                modifier = cardPad
+            GlassRow(
+                title = stringResource(R.string.myvpn_advanced),
+                subtitle = stringResource(R.string.myvpn_advanced_summary),
+                iconRes = R.drawable.ic_settings_24dp,
+                tint = IconTint.Slate,
+                onClick = onAdvanced
             )
-            MyVpnSwitchCard(
-                title = stringResource(R.string.myvpn_show_ping_title),
-                summary = stringResource(R.string.myvpn_show_ping_summary),
-                checked = showPing,
-                onCheckedChange = { showPing = it },
-                modifier = cardPad
+            GlassRow(
+                title = stringResource(R.string.myvpn_reset_short),
+                subtitle = stringResource(R.string.myvpn_reset_summary),
+                iconRes = R.drawable.ic_mv_reset,
+                tint = IconTint.Red,
+                danger = true,
+                chevron = false,
+                onClick = { showResetConfirm = true }
             )
-            MyVpnSwitchCard(
-                title = stringResource(R.string.myvpn_show_smart_title),
-                summary = stringResource(R.string.myvpn_show_smart_summary),
-                checked = showSmart,
-                onCheckedChange = { showSmart = it },
-                modifier = cardPad
-            )
-            Spacer(Modifier.height(8.dp))
-            MyVpnCard(
-                modifier = cardPad,
-                onClick = { showResetConfirm = true },
-                border = p.bad.copy(alpha = 0.6f)
-            ) {
-                Text(stringResource(R.string.myvpn_reset_title_v3), color = p.bad, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(stringResource(R.string.myvpn_reset_summary), color = p.sub, fontSize = 13.sp)
-            }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
             NavigationBarsSpacer()
         }
+    }
+
+    if (showLanguage) {
+        SelectListDialog(
+            title = stringResource(R.string.myvpn_language),
+            options = languageOptions,
+            optionText = { it.first },
+            selectedOption = languageOptions.firstOrNull { it.second == language },
+            onSelected = {
+                showLanguage = false
+                language = it.second
+                AppLocaleManager.setApplicationLanguage(it.second)
+            },
+            onDismiss = { showLanguage = false },
+            showRadio = true
+        )
     }
 
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text(stringResource(R.string.myvpn_reset_title_v3)) },
+            title = { Text(stringResource(R.string.myvpn_reset_short)) },
             text = { Text(stringResource(R.string.myvpn_reset_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
                     showResetConfirm = false
                     onReset()
-                }) { Text(stringResource(R.string.myvpn_ok)) }
+                }) { Text(stringResource(R.string.myvpn_ok), color = LocalMyVpnPalette.current.bad, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) { Text(stringResource(R.string.myvpn_cancel)) }

@@ -29,13 +29,17 @@ class QSTileService : TileService() {
      * @param state The state to set.
      */
     fun setState(state: Int) {
-        qsTile?.icon = Icon.createWithResource(applicationContext, R.drawable.ic_stat_name)
+        // My VPN 1.0.1 (#11e): letter "M" icon and the label "My VPN" (server name as subtitle when on)
+        qsTile?.icon = Icon.createWithResource(applicationContext, R.drawable.ic_mv_qs_m)
+        qsTile?.label = getString(R.string.app_name)
         if (state == Tile.STATE_INACTIVE) {
             qsTile?.state = Tile.STATE_INACTIVE
-            qsTile?.label = getString(R.string.app_name)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) qsTile?.subtitle = null
         } else if (state == Tile.STATE_ACTIVE) {
             qsTile?.state = Tile.STATE_ACTIVE
-            qsTile?.label = CoreServiceManager.getRunningServerName()
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                qsTile?.subtitle = com.v2ray.ang.handler.ServerName.display(CoreServiceManager.getRunningServerName())
+            }
         }
 
         qsTile?.updateTile()

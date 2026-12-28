@@ -41,6 +41,10 @@ class AngApplication : Application() {
         com.v2ray.ang.handler.EventLog.init(this)
         com.v2ray.ang.handler.MyVpnPrefs.applyV2Defaults()
         val subsMigrated = com.v2ray.ang.handler.MyVpnPrefs.applyV3Defaults()
+        // My VPN 1.0.1: local DNS off + Iran-friendly DNS, auto test on, light theme (once)
+        com.v2ray.ang.handler.MyVpn101.migrate()
+        // My VPN 1.0.1: built-in subscriptions renamed to الماس / یاقوت (only if not renamed by the user)
+        com.v2ray.ang.handler.SubBrand.migrate()
         com.v2ray.ang.handler.AdBlock.installBundled(this)
 
         // My VPN: default UI language Persian on first launch (user can still change it later)
@@ -70,6 +74,9 @@ class AngApplication : Application() {
             } catch (_: Exception) {
             }
         }
+
+        // My VPN 1.0.1: weekly auto-backup worker follows its switch
+        if (com.v2ray.ang.handler.AutoBackup.isEnabled()) com.v2ray.ang.handler.AutoBackup.sync(this)
 
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)

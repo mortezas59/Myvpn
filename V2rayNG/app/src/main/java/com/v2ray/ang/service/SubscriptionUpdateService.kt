@@ -44,6 +44,10 @@ class SubscriptionUpdateService : Service() {
 
     private val updateSemaphore = Semaphore(2)
 
+    /** My VPN 1.0.1: once true, late progress events no longer re-post the notification. */
+    @Volatile
+    private var finished = false
+
     override fun onCreate() {
         super.onCreate()
         CoreNativeManager.initCoreEnv(this)
@@ -110,7 +114,10 @@ class SubscriptionUpdateService : Service() {
                 } finally {
                     if (runningTasks.decrementAndGet() == 0 && activeWorkers.isEmpty()) {
                         MessageHelper.sendMsg2UI(this@SubscriptionUpdateService, AppConfig.MSG_SUB_UPDATE_FINISH, "")
+                        // My VPN 1.0.1: the progress notification must not linger after the work is done
+                        finished = true
                         NotificationHelper.stopForeground(this@SubscriptionUpdateService)
+                        NotificationHelper.cancel(NotificationChannelType.SUBSCRIPTION_UPDATE, this@SubscriptionUpdateService)
                         stopSelf()
                     }
                 }
@@ -142,7 +149,8 @@ class SubscriptionUpdateService : Service() {
             )
         }
 
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {
+        // My VPN 1.0.1: default ON everywhere (restored switch in تنظیمات اولیه)
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, true)) {
             testSubscriptionServers(sub)
 
             if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, true)) {
@@ -182,17 +190,30 @@ class SubscriptionUpdateService : Service() {
             content = sub.subscription.remarks
         )
 
-        val guids = MmkvManager.decodeServerList(subId)
+        // My VPN 1.0.1: fast background test - only the first servers (already sorted by the last
+        // test), and stop early once enough good servers were found.
+        val guids = com.v2ray.ang.handler.BackgroundTest.select(MmkvManager.decodeServerList(subId))
         if (guids.isNotEmpty()) {
             val deferred = CompletableDeferred<Unit>()
+            val good = AtomicInteger(0)
             lateinit var worker: RealPingWorkerService
             worker = RealPingWorkerService(
                 context = this,
                 guids = guids,
                 onEvent = { event ->
-                    handleWorkerEvent(event, sub.subscription.remarks) {
+                    val stopNow = event is RealPingEvent.Result &&
+                            com.v2ray.ang.handler.BackgroundTest.isGood(event.delayMillis) &&
+                            com.v2ray.ang.handler.BackgroundTest.shouldStop(good.incrementAndGet())
+                    if (stopNow) {
+                        MmkvManager.encodeServerTestDelayMillis((event as RealPingEvent.Result).guid, event.delayMillis)
+                        worker.cancel()
                         activeWorkers.remove(worker)
                         deferred.complete(Unit)
+                    } else {
+                        handleWorkerEvent(event, sub.subscription.remarks) {
+                            activeWorkers.remove(worker)
+                            deferred.complete(Unit)
+                        }
                     }
                 }
             )
@@ -230,6 +251,7 @@ class SubscriptionUpdateService : Service() {
     }
 
     private fun showNotification(context: Context, titleResId: Int, content: String) {
+        if (finished) return
         NotificationHelper.notify(
             NotificationChannelType.SUBSCRIPTION_UPDATE,
             context,

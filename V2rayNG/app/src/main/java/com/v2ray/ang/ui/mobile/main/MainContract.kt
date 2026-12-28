@@ -42,6 +42,10 @@ data class MainUiState(
     /** My VPN v3: settings "نمایش پینگ روی کارت سرورها" and "نمایش دکمه اتصال هوشمند". */
     val showPing: Boolean = true,
     val showSmartButton: Boolean = true,
+    /** My VPN 1.0.1: plain-Persian reason shown in the failure bottom sheet (null = hidden). */
+    val failureMessage: String? = null,
+    /** My VPN 1.0.1: a single-server connect was requested and is not up yet (power button rings). */
+    val connecting: Boolean = false,
 )
 
 /**
@@ -87,6 +91,10 @@ sealed interface MainAction {
     data object SmartConnect : MainAction
     /** My VPN: connect to the server the user selected (no testing). */
     data object ConnectSelected : MainAction
+    /** My VPN 1.0.1: one tap on «اتصال‌های اخیر»: select the server and connect. */
+    data class ConnectRecent(val guid: String) : MainAction
+    /** My VPN 1.0.1: close the failure sheet. */
+    data object DismissFailure : MainAction
 }
 
 /**

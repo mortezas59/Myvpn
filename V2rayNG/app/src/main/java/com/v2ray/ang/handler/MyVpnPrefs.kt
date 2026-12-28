@@ -11,6 +11,14 @@ object MyVpnPrefs {
     const val PREF_SHOW_PING = "myvpn_show_ping"
     const val PREF_SHOW_SMART_BUTTON = "myvpn_show_smart_button"
 
+    /** 1.0.1: first-launch coach marks over the power / lightning buttons were shown. */
+    const val PREF_COACH_SHOWN = "myvpn_coach_shown_101"
+    /** 1.0.1: version whose «تازه‌های این نسخه» card was already seen (open on first visit only). */
+    const val PREF_WHATS_NEW_SEEN = "myvpn_whats_new_seen"
+    /** 1.0.1: home filters «منتخب‌ها» and «آماده اتصال». */
+    const val PREF_FILTER_FAVORITES = "myvpn_filter_favorites"
+    const val PREF_FILTER_READY = "myvpn_filter_ready"
+
     /** v3: subscriptions auto-update every 3 hours (was 6). */
     const val SUB_UPDATE_INTERVAL_MIN = 180L
     const val OLD_SUB_UPDATE_INTERVAL_MIN = 360L
@@ -27,7 +35,7 @@ object MyVpnPrefs {
         AppConfig.PREF_AUTO_SORT_AFTER_TEST to true,
         AppConfig.PREF_IPV6_ENABLED to true,
         AppConfig.PREF_PREFER_IPV6 to false,
-        AppConfig.PREF_LOCAL_DNS_ENABLED to true,
+        AppConfig.PREF_LOCAL_DNS_ENABLED to false, // 1.0.1: OFF (Aparat fix)
         AppConfig.PREF_FAKE_DNS_ENABLED to false,
         AppConfig.PREF_SPEED_ENABLED to true,
         AppConfig.PREF_CONFIRM_REMOVE to true,
@@ -59,17 +67,17 @@ object MyVpnPrefs {
         return changed
     }
 
-    /** "1" light (آسمانی), "2" dark (نئون). */
-    const val DEFAULT_UI_MODE = "2"
+    /** "1" light (آسمانی), "2" dark (نئون). 1.0.1: the app starts in the light theme. */
+    const val DEFAULT_UI_MODE = "1"
 
-    const val TELEGRAM_URL = "https://t.me/myapps717"
+    const val TELEGRAM_URL = "https://t.me/AIAppStudio"
 
     /** Pure: maps any stored UI mode to one of the two supported themes. */
-    fun normalizeUiMode(mode: String?): String = if (mode == "1") "1" else "2"
+    fun normalizeUiMode(mode: String?): String = if (mode == "2") "2" else "1"
 
     fun applyV2Defaults() {
         if (MmkvManager.decodeSettingsBool(DEFAULTS_V2_KEY, false)) return
-        // Only two themes now: anything else (e.g. "follow system") becomes the dark neon theme.
+        // Only two themes now: anything but dark ("2") becomes the light sky theme (1.0.1).
         MmkvManager.encodeSettings(
             AppConfig.PREF_UI_MODE_NIGHT,
             normalizeUiMode(MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT))

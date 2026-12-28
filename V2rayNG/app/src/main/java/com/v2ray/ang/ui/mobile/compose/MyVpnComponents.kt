@@ -62,7 +62,7 @@ import com.v2ray.ang.R
 
 val MyVpnCardShape = RoundedCornerShape(22.dp)
 
-/** Rounded themed card. */
+/** Rounded themed card (1.0.1: glass surface shared by every screen). */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MyVpnCard(
@@ -74,19 +74,19 @@ fun MyVpnCard(
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val p = LocalMyVpnPalette.current
-    var m = modifier
-        .fillMaxWidth()
-        .clip(MyVpnCardShape)
-        .background(background ?: p.card)
-    if (border != null) m = m.border(1.5.dp, border, MyVpnCardShape)
+    var m = modifier.fillMaxWidth()
+    m = if (background != null) {
+        m.clip(MyVpnCardShape).background(background).then(if (border != null) Modifier.border(1.5.dp, border, MyVpnCardShape) else Modifier)
+    } else {
+        m.glass(MyVpnCardShape, border = border)
+    }
     if (onClick != null || onLongClick != null) {
         m = m.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick)
     }
     Column(m.padding(contentPadding), content = content)
 }
 
-/** Pill button with the accent gradient. */
+/** Pill button with the accent gradient (1.0.1: real gradient fill, readable white text). */
 @Composable
 fun GradientButton(
     text: String,
@@ -94,36 +94,13 @@ fun GradientButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val p = LocalMyVpnPalette.current
-    Box(
-        modifier
-            .heightIn(min = 52.dp)
-            .clip(CircleShape)
-            .background(p.accentHorizontal)
-            .alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp, textAlign = TextAlign.Center)
-    }
+    PrimaryButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled)
 }
 
 /** Small outlined pill button. */
 @Composable
 fun OutlinePillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color? = null) {
-    val p = LocalMyVpnPalette.current
-    val c = color ?: p.accent1
-    Box(
-        modifier
-            .clip(CircleShape)
-            .border(1.2.dp, c.copy(alpha = 0.7f), CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text, color = c, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-    }
+    SecondaryButton(text = text, onClick = onClick, modifier = modifier, color = color)
 }
 
 /** "102 ms" gradient pill; red when the test failed; nothing when untested. */
@@ -223,18 +200,7 @@ fun MyVpnSwitchCard(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                enabled = enabled,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color.White,
-                    checkedTrackColor = p.accent1,
-                    uncheckedThumbColor = p.sub,
-                    uncheckedTrackColor = p.card,
-                    uncheckedBorderColor = p.sub.copy(alpha = 0.6f),
-                )
-            )
+            MyVpnSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
         }
     }
 }

@@ -114,8 +114,10 @@ open class MainActivity : HelperBaseComponentActivity() {
         lifecycleScope.launch {
             mainViewModel.smartStartRequests.collect {
                 // My VPN v3: smart connect also switches the server while connected
-                if (mainViewModel.uiState.value.isRunning) LauncherManager.restartService(this@MainActivity)
-                else requestServiceStart()
+                if (mainViewModel.uiState.value.isRunning) {
+                    mainViewModel.markExpectedStop()
+                    LauncherManager.restartService(this@MainActivity)
+                } else requestServiceStart()
             }
         }
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -159,6 +161,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainAction.ToggleService -> handleFabAction()
             MainAction.SmartConnect -> handleSmartConnect()
             MainAction.ConnectSelected -> if (!mainViewModel.uiState.value.isRunning) requestServiceStart()
+            is MainAction.ConnectRecent -> connectRecent(action.guid)
             MainAction.TestCurrentServer -> handleLayoutTestClick()
             MainAction.ImportQRcode -> qrScanner.launch(Unit)
             MainAction.ImportConfigLocal -> importConfigLocal()
@@ -192,6 +195,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.Favorites -> Intent(this, com.v2ray.ang.ui.mobile.FavoritesActivity::class.java)
             MainDestination.IpTest -> Intent(this, com.v2ray.ang.ui.mobile.IpTestActivity::class.java)
             MainDestination.GeneralSettings -> Intent(this, com.v2ray.ang.ui.mobile.GeneralSettingsActivity::class.java)
+            MainDestination.AdBlock -> Intent(this, com.v2ray.ang.ui.mobile.AdBlockActivity::class.java)
             MainDestination.Promotion -> {
                 Utils.openUri(
                     this,
@@ -205,7 +209,33 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     /** My VPN v3: lightning button = smart connect (tap again to cancel). */
     private fun handleSmartConnect() {
+        // My VPN 1.0.1 (#6): no internet -> do not even try
+        if (!mainViewModel.isSmartConnecting && noInternetBlocks()) return
         mainViewModel.smartConnect()
+    }
+
+    /** My VPN 1.0.1 (#6): true (and a message) when a connect must not start because there is no internet. */
+    private fun noInternetBlocks(): Boolean {
+        val block = com.v2ray.ang.handler.ConnectGuard.blockConnect(
+            isRunning = mainViewModel.uiState.value.isRunning,
+            hasInternet = com.v2ray.ang.handler.ConnectGuard.hasInternet(this)
+        )
+        if (block) toast(R.string.myvpn_no_internet)
+        return block
+    }
+
+    /** My VPN 1.0.1 (#11c): one tap on a recent server selects it and connects. */
+    private fun connectRecent(guid: String) {
+        if (noInternetBlocks()) return
+        val running = mainViewModel.uiState.value.isRunning
+        if (guid != mainViewModel.uiState.value.selectedGuid) {
+            mainViewModel.updateSelectedGuid(guid)
+            if (running) {
+                mainViewModel.markExpectedStop()
+                LauncherManager.restartService(this)
+            }
+        }
+        if (!running) requestServiceStart()
     }
 
     /**
@@ -215,8 +245,12 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun handleFabAction() {
         when {
             mainViewModel.isSmartConnecting -> mainViewModel.cancelSmartConnect()
-            mainViewModel.uiState.value.isRunning -> LauncherManager.stopService(this)
+            mainViewModel.uiState.value.isRunning -> {
+                mainViewModel.markExpectedStop()
+                LauncherManager.stopService(this)
+            }
             mainViewModel.uiState.value.selectedGuid.isNullOrEmpty() -> toast(R.string.myvpn_pick_server_hint)
+            noInternetBlocks() -> Unit
             else -> requestServiceStart()
         }
     }
@@ -245,6 +279,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         ) {
             checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
         }
+        mainViewModel.setConnecting(true)
         LauncherManager.startService(this)
     }
 
@@ -312,6 +347,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         val selected = mainViewModel.uiState.value.selectedGuid
         if (guid != selected) {
             mainViewModel.updateSelectedGuid(guid)
+            if (mainViewModel.uiState.value.isRunning) mainViewModel.markExpectedStop()
             LauncherManager.restartService(this)
         }
     }

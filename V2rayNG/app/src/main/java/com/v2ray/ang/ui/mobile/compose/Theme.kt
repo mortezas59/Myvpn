@@ -27,6 +27,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -245,8 +246,8 @@ object ThemeManager {
 @Composable
 fun resolveDarkTheme(): Boolean {
     val mode by ThemeManager.themeMode.collectAsState()
-    // My VPN: only two themes, light "آسمانی" ("1") and dark "نئون" (anything else)
-    return mode != "1"
+    // My VPN 1.0.1: only two themes; dark "نئون" is "2", everything else is light "آسمانی" (default)
+    return com.v2ray.ang.handler.MyVpn101.isDark(mode)
 }
 
 val LocalDarkTheme = compositionLocalOf { false }
@@ -278,7 +279,15 @@ fun AppTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = MyVpnTypography
+            typography = MyVpnTypography,
+            // My VPN 1.0.1 (#28): one corner radius family for dialogs, sheets, menus and fields
+            shapes = androidx.compose.material3.Shapes(
+                extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                large = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+            )
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 MyVpnBackground()

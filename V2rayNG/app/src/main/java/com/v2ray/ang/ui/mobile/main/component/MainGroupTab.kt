@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import com.v2ray.ang.ui.mobile.compose.glass
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +55,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 private val TAB_BAR_PADDING = 3.dp
 private val TAB_SPACING = 2.dp
-private val TAB_HEIGHT = 36.dp
+private val TAB_HEIGHT = 44.dp
 private val SELECTED_TAB_MARGIN = 12.dp
 
 /**
@@ -72,153 +75,94 @@ fun GroupTabBar(
     modifier: Modifier = Modifier
 ) {
     val selectedIndex = selectedTabIndex.coerceIn(0, groups.lastIndex)
-    val colors = MaterialTheme.colorScheme
-    // The plain surface color equals the screen background in dark mode, so the bar needs its own tone there.
-    val dark = colors.surface.luminance() < 0.5f
-
-    Surface(
+    // My VPN 1.0.1 (#13): tabs always share the bar width (up to 4), text shrinks / ellipsizes so the
+    // name AND the server-count badge of every tab stay fully visible.
+    val fit = groups.size <= 4
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        shape = CircleShape,
-        color = com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette.current.card,
-        shadowElevation = 0.dp
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .glass(CircleShape)
+            .padding(TAB_BAR_PADDING)
     ) {
-        BoxWithConstraints {
-            val barPaddingPx = with(LocalDensity.current) { TAB_BAR_PADDING.roundToPx() }
-            val availablePx = constraints.maxWidth - 2 * barPaddingPx
-            Row(
-                Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(TAB_BAR_PADDING)
-            ) {
-                EqualOrNaturalTabsLayout(availablePx = availablePx) {
-                    groups.forEachIndexed { index, group ->
-                        key(group.id) {
-                            val serverFlow = remember(group.id, mainViewModel) {
-                                mainViewModel.serversForGroup(group.id)
-                            }
-                            GroupTabItem(
-                                group = group,
-                                selected = index == selectedIndex,
-                                serverFlow = serverFlow,
-                                onClick = { onTabClick(index) }
-                            )
-                        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (fit) Modifier else Modifier.horizontalScroll(rememberScrollState())),
+            horizontalArrangement = Arrangement.spacedBy(TAB_SPACING)
+        ) {
+            groups.forEachIndexed { index, group ->
+                key(group.id) {
+                    val serverFlow = remember(group.id, mainViewModel) {
+                        mainViewModel.serversForGroup(group.id)
                     }
+                    GroupTabItem(
+                        group = group,
+                        selected = index == selectedIndex,
+                        serverFlow = serverFlow,
+                        onClick = { onTabClick(index) },
+                        modifier = if (fit) Modifier.weight(1f) else Modifier.widthIn(min = 110.dp)
+                    )
                 }
             }
         }
     }
 }
 
-/**
- * Lays the tabs out in a row. If every tab fits in an equal share of [availablePx] they all get
- * that share; otherwise, if they still fit together, the spare space is spread evenly; otherwise
- * they keep their natural width (the parent scrolls).
- */
-@Composable
-private fun EqualOrNaturalTabsLayout(
-    availablePx: Int,
-    content: @Composable () -> Unit
-) {
-    Layout(content = content) { measurables, _ ->
-        if (measurables.isEmpty()) return@Layout layout(0, 0) {}
-
-        val spacing = TAB_SPACING.roundToPx()
-        val tabHeight = TAB_HEIGHT.roundToPx()
-        val count = measurables.size
-        val gaps = spacing * (count - 1)
-        val natural = measurables.map { it.maxIntrinsicWidth(tabHeight) }
-        val equalShare = (availablePx - gaps) / count
-
-        val widths = when {
-            availablePx <= 0 -> natural
-            natural.all { it <= equalShare } -> List(count) { equalShare }
-            natural.sum() + gaps <= availablePx -> {
-                val extra = (availablePx - gaps - natural.sum()) / count
-                natural.map { it + extra }
-            }
-
-            else -> natural
-        }
-
-        val placeables = measurables.mapIndexed { i, measurable ->
-            measurable.measure(Constraints.fixed(widths[i], tabHeight))
-        }
-        layout(widths.sum() + gaps, tabHeight) {
-            var x = 0
-            placeables.forEach { placeable ->
-                placeable.placeRelative(x, 0)
-                x += placeable.width + spacing
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GroupTabItem(
     group: GroupMapItem,
     selected: Boolean,
     serverFlow: StateFlow<List<ServersCache>>,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val servers by serverFlow.collectAsStateWithLifecycle()
     // The default group (empty id) never showed a count.
     val count = if (group.id.isEmpty()) 0 else servers.size
-    val colors = MaterialTheme.colorScheme
     val palette = com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette.current
-    val bringIntoView = remember { BringIntoViewRequester() }
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val marginPx = with(LocalDensity.current) { SELECTED_TAB_MARGIN.toPx() }
-
-    // Bring the tab in with some room around it so the pill never ends up flush against the bar's
-    // rounded edge; at the first and last tab the scroll stops at the bar's own inner padding.
-    LaunchedEffect(selected, size) {
-        if (selected && size != IntSize.Zero) {
-            bringIntoView.bringIntoView(
-                Rect(-marginPx, 0f, size.width + marginPx, size.height.toFloat())
-            )
-        }
+    val gem = remember(group.id, group.remarks) {
+        val url = if (group.id.isEmpty()) null else com.v2ray.ang.handler.MmkvManager.decodeSubscription(group.id)?.url
+        com.v2ray.ang.handler.SubBrand.gemOf(url, group.remarks)
     }
 
     // One selectable node: name, count and selected state are announced together.
     Row(
-        modifier = Modifier
-            .bringIntoViewRequester(bringIntoView)
-            .onSizeChanged { size = it }
+        modifier = modifier
+            .height(TAB_HEIGHT)
             .clip(CircleShape)
             .then(if (selected) Modifier.background(palette.accentHorizontal) else Modifier.background(Color.Transparent))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
+        if (gem != null) {
+            GemIcon(gem, 20.dp)
+            Spacer(Modifier.width(5.dp))
+        }
+        FitText(
             text = group.remarks,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = if (selected) Color.White else palette.sub,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
+            color = if (selected) Color.White else palette.fg.copy(alpha = 0.75f),
+            maxSize = 16f, minSize = 10f,
+            modifier = Modifier.weight(1f, fill = false)
         )
         if (count > 0) {
-            Spacer(Modifier.width(3.dp))
+            Spacer(Modifier.width(6.dp))
             Box(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                    .defaultMinSize(minWidth = 22.dp, minHeight = 20.dp)
                     .clip(CircleShape)
-                    .background(if (selected) Color.White.copy(alpha = 0.3f) else palette.sub.copy(alpha = 0.35f))
-                    .padding(horizontal = 4.dp),
+                    .background(if (selected) Color.White.copy(alpha = 0.28f) else palette.sub.copy(alpha = 0.16f))
+                    .padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                    color = Color.White,
-                    maxLines = 1
+                    text = com.v2ray.ang.handler.ServerName.faDigits(count.toString()),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold),
+                    color = if (selected) Color.White else palette.fg.copy(alpha = 0.75f),
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

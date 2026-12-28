@@ -84,6 +84,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     fun shareBackup(cacheDir: File, appName: String) {
         launchFileOperation("share backup") {
             val archive = backupConfigurationToCache(cacheDir, appName, forShare = true) ?: return@launchFileOperation
+            markFullBackup()
             try {
                 _viewModelEvent.send(BackupViewModelEvent.ShareFile(archive.absolutePath))
             } catch (e: CancellationException) {
@@ -106,6 +107,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                         }
                     } ?: throw IOException("Unable to open output stream for targetUri: $targetUri")
 
+                    markFullBackup()
                     toastSuccess(R.string.toast_success)
                 } catch (e: CancellationException) {
                     throw e
@@ -163,6 +165,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             try {
                 WebDavManager.init(config)
                 if (WebDavManager.uploadFile(archive, AppConfig.WEBDAV_BACKUP_FILE_NAME)) {
+                    markFullBackup()
                     toastSuccess(R.string.toast_success)
                 } else {
                     toastError(R.string.toast_failure)
@@ -193,6 +196,88 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 }
             } finally {
                 target.delete()
+            }
+        }
+    }
+
+    // ---------- My VPN 1.0.1 (#25): settings-only backup / restore ----------
+
+    private val _lastFull = MutableStateFlow(MmkvManager.decodeSettingsLong(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_FULL, 0L))
+    val lastFull: StateFlow<Long> = _lastFull.asStateFlow()
+    private val _lastSettings = MutableStateFlow(MmkvManager.decodeSettingsLong(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_SETTINGS, 0L))
+    val lastSettings: StateFlow<Long> = _lastSettings.asStateFlow()
+
+    private fun markFullBackup() {
+        val now = System.currentTimeMillis()
+        MmkvManager.encodeSettings(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_FULL, now)
+        _lastFull.value = now
+    }
+
+    /** Settings store only (no servers, no subscriptions) -> myvpn-settings-<date>.zip. */
+    fun exportSettingsToUri(cacheDir: File, targetUri: Uri) {
+        launchFileOperation("export settings backup") {
+            val snapshot = File(cacheDir, "settings_${System.nanoTime()}")
+            val archive = File(cacheDir, com.v2ray.ang.handler.SettingsBackup.fileName())
+            try {
+                snapshot.mkdirs()
+                if (!MMKV.backupOneToDirectory(com.v2ray.ang.handler.SettingsBackup.MMKV_ID, snapshot.absolutePath, null)) {
+                    toastError(R.string.toast_failure)
+                    return@launchFileOperation
+                }
+                // keep only the settings store files (defensive: never ship servers / subscriptions)
+                val names = snapshot.list()?.toList().orEmpty()
+                val keep = com.v2ray.ang.handler.SettingsBackup.settingsOnly(names).toSet()
+                names.filter { it !in keep }.forEach { File(snapshot, it).deleteRecursively() }
+                if (keep.isEmpty() || !ZipUtil.zipFromFolder(snapshot.absolutePath, archive.absolutePath)) {
+                    toastError(R.string.toast_failure)
+                    return@launchFileOperation
+                }
+                app.contentResolver.openOutputStream(targetUri)?.use { out -> archive.inputStream().use { it.copyTo(out) } }
+                    ?: throw IOException("Unable to open output stream")
+                val now = System.currentTimeMillis()
+                MmkvManager.encodeSettings(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_SETTINGS, now)
+                _lastSettings.value = now
+                toastSuccess(R.string.toast_success)
+            } finally {
+                snapshot.deleteRecursively()
+                archive.delete()
+            }
+        }
+    }
+
+    /** Restores ONLY the settings store from a settings backup (servers and subscriptions are kept). */
+    fun restoreSettingsFromUri(cacheDir: File, uri: Uri) {
+        launchFileOperation("restore settings backup") {
+            val temp = File(cacheDir, "settings_restore_${System.nanoTime()}.zip")
+            val dir = File(cacheDir, "settings_restore_${System.nanoTime()}")
+            try {
+                app.contentResolver.openInputStream(uri)?.use { input -> temp.outputStream().use { input.copyTo(it) } }
+                    ?: throw IOException("Unable to open input stream")
+                if (!ZipUtil.unzipToFolder(temp, dir.absolutePath)) {
+                    toastError(R.string.toast_failure)
+                    return@launchFileOperation
+                }
+                val names = dir.list()?.toList().orEmpty()
+                if (!com.v2ray.ang.handler.SettingsBackup.isValidSettingsArchive(names)) {
+                    toastError(R.string.myvpn_backup_not_settings)
+                    return@launchFileOperation
+                }
+                // keep the backup dates of this device
+                val keepFull = MmkvManager.decodeSettingsLong(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_FULL, 0L)
+                val keepSettings = MmkvManager.decodeSettingsLong(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_SETTINGS, 0L)
+                if (!MMKV.restoreOneMMKVFromDirectory(com.v2ray.ang.handler.SettingsBackup.MMKV_ID, dir.absolutePath, null)) {
+                    toastError(R.string.toast_failure)
+                    return@launchFileOperation
+                }
+                MmkvManager.encodeSettings(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_FULL, keepFull)
+                MmkvManager.encodeSettings(com.v2ray.ang.handler.SettingsBackup.PREF_LAST_SETTINGS, keepSettings)
+                SettingsChangeManager.makeSetupGroupTab()
+                SettingsChangeManager.makeRestartService()
+                toastSuccess(R.string.toast_success)
+                _viewModelEvent.send(BackupViewModelEvent.RestoreSuccess)
+            } finally {
+                temp.delete()
+                dir.deleteRecursively()
             }
         }
     }
