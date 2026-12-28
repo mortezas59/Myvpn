@@ -16,7 +16,7 @@ object MyVpnPrefs {
     const val OLD_SUB_UPDATE_INTERVAL_MIN = 360L
 
     /** GitHub repo "owner/name" of My VPN releases; empty until the repo is published. */
-    const val GITHUB_REPO = ""
+    const val GITHUB_REPO = "mortezas59/Myvpn"
 
     /**
      * v3 defaults (fresh install, upgrade from v2 once, and after reset).
