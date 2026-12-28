@@ -6,9 +6,9 @@
 
 **فیلترشکنی ساده، سریع و زیبا؛ با یک لمس وصل شو.**
 
-[![Release](https://img.shields.io/github/v/release/mortezas59/Myvpn?label=%D9%86%D8%B3%D8%AE%D9%87&color=7c3aed)](https://github.com/mortezas59/Myvpn/releases/latest)
+[![Release](https://img.shields.io/github/v/release/mortezas59/Myvpn?label=version&color=7c3aed)](https://github.com/mortezas59/Myvpn/releases/latest)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white)](https://github.com/mortezas59/Myvpn/releases/latest)
-[![Telegram](https://img.shields.io/badge/Telegram-%DA%A9%D8%A7%D9%86%D8%A7%D9%84-26a5e4?logo=telegram&logoColor=white)](https://t.me/myapps717)
+[![Telegram](https://img.shields.io/badge/Telegram-Channel-26a5e4?logo=telegram&logoColor=white)](https://t.me/myapps717)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue)](LICENSE)
 
 ### [📥 دانلود آخرین نسخه](https://github.com/mortezas59/Myvpn/releases/latest)
