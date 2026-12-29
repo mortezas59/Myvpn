@@ -499,7 +499,7 @@ private fun ServerListItem(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 4.dp)
             .glass(MyVpnCardShape, elevation = 3.dp)
-            .then(if (isSelected) Modifier.border(1.5.dp, p.accent1.copy(alpha = 0.8f), MyVpnCardShape) else Modifier)
+            .then(if (isSelected) Modifier.border(3.dp, SelectedGreen, MyVpnCardShape) else Modifier)
             .semantics {
                 if (selectedStateDescription != null) {
                     stateDescription = selectedStateDescription

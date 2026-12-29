@@ -165,7 +165,6 @@ fun MainScreen(
     var readyOnly by com.v2ray.ang.handler.MmkvManager.rememberMmkvBool(com.v2ray.ang.handler.MyVpnPrefs.PREF_FILTER_READY, false)
     var coachShown by com.v2ray.ang.handler.MmkvManager.rememberMmkvBool(com.v2ray.ang.handler.MyVpnPrefs.PREF_COACH_SHOWN, false)
     var powerBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var boltBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
 
     // connection timer start (kept across screens; set the first time the home sees the tunnel up)
     var connectedSince by remember { mutableLongStateOf(com.v2ray.ang.handler.MmkvManager.decodeSettingsLong(KEY_CONNECTED_SINCE, 0L)) }
@@ -386,13 +385,10 @@ fun MainScreen(
                         pingMillis = selectedPing,
                         flag = uiState.connectedFlag ?: serverFlag,
                         live = live,
-                        showSmartButton = uiState.showSmartButton,
                         shimmer = isRunning && decorOn,
                         onAction = onAction,
                         onPowerLongPress = { android.widget.Toast.makeText(context, com.v2ray.ang.R.string.myvpn_power_hint, android.widget.Toast.LENGTH_LONG).show() },
-                        onBoltLongPress = { android.widget.Toast.makeText(context, com.v2ray.ang.R.string.myvpn_bolt_hint, android.widget.Toast.LENGTH_LONG).show() },
                         onPowerBounds = { powerBounds = it },
-                        onBoltBounds = { boltBounds = it },
                     )
                 }
                 // #8 (3): first-launch coach marks
@@ -400,7 +396,7 @@ fun MainScreen(
                 if (!coachShown && powerBounds != null) {
                     CoachMarksOverlay(
                         powerBounds = powerBounds,
-                        boltBounds = if (uiState.showSmartButton) boltBounds else null,
+                        boltBounds = null, // 1.0.0 / 807 (#75): one tip only, at the smart button
                         onDismiss = { coachShown = true }
                     )
                 }

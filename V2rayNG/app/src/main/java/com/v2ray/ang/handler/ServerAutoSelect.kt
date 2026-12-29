@@ -33,6 +33,8 @@ object ServerAutoSelect {
             val best = pickFastest(delays) ?: return null
             val current = MmkvManager.getSelectServer()
             if (best == current) return null
+            // My VPN #75: the user un-selected the server himself -> keep it (smart button runs smart connect)
+            if (MmkvManager.isNoSelectionKept()) return null
             if (isRunning && current != null) {
                 val stillExists = MmkvManager.decodeServerConfig(current) != null
                 val currentDelay = delays[current] ?: 0L

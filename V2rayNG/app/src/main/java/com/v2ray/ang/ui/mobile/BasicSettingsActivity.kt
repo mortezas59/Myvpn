@@ -60,7 +60,6 @@ fun BasicSettingsScreen(onBack: () -> Unit) {
     var autoUpdateSub by rememberMmkvBool(AppConfig.PREF_UPDATE_SUBSCRIPTION, true)
     var autoTest by rememberMmkvBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, true)
     var showPing by rememberMmkvBool(MyVpnPrefs.PREF_SHOW_PING, true)
-    var showSmart by rememberMmkvBool(MyVpnPrefs.PREF_SHOW_SMART_BUTTON, true)
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -121,14 +120,7 @@ fun BasicSettingsScreen(onBack: () -> Unit) {
                 iconRes = R.drawable.ic_stopwatch_24dp,
                 tint = IconTint.Orange
             )
-            GlassSwitchRow(
-                title = stringResource(R.string.myvpn_show_smart_title),
-                subtitle = stringResource(R.string.myvpn_show_smart_summary),
-                checked = showSmart,
-                onCheckedChange = { showSmart = it },
-                iconRes = R.drawable.ic_bolt_24dp,
-                tint = IconTint.Purple
-            )
+            // 1.0.0 / 807 (#75): «نمایش دکمه اتصال هوشمند» removed (the lightning button is gone)
             GlassRow(
                 title = stringResource(R.string.myvpn_restart_service),
                 subtitle = stringResource(R.string.myvpn_restart_service_summary),

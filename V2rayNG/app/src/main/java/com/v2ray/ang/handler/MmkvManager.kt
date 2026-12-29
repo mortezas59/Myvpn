@@ -48,6 +48,8 @@ object MmkvManager {
     private const val ID_ASSET = "ASSET"
     private const val ID_SETTING = "SETTING"
     private const val KEY_SELECTED_SERVER = "SELECTED_SERVER"
+    /** My VPN #75: the user un-selected the server himself (tap the selected tile again). */
+    private const val KEY_NO_SELECTION = "MYVPN_NO_SELECTION"
     private const val KEY_ANG_CONFIGS = "ANG_CONFIGS"
     private const val KEY_SUB_SERVER_PREFIX = "SUB_SERVERS_"
     private const val KEY_SUB_IDS = "SUB_IDS"
@@ -186,8 +188,21 @@ object MmkvManager {
     fun setSelectServer(guid: String) {
         withProfileIndexLock {
             mainStorage.encode(KEY_SELECTED_SERVER, guid)
+            mainStorage.remove(KEY_NO_SELECTION)
         }
     }
+
+    /** My VPN #75: no server selected (the user's own choice; the smart button then runs smart connect). */
+    fun clearSelectServer() {
+        withProfileIndexLock {
+            mainStorage.remove(KEY_SELECTED_SERVER)
+            mainStorage.encode(KEY_NO_SELECTION, true)
+        }
+    }
+
+    /** My VPN #75: true while the user's own "no server selected" choice holds (automatic selection must keep it). */
+    fun isNoSelectionKept(): Boolean =
+        com.v2ray.ang.handler.SmartButton.keepNoSelection(mainStorage.decodeBool(KEY_NO_SELECTION, false), getSelectServer())
 
     /**
      * Encodes the server list for a given subscription.
@@ -320,7 +335,7 @@ object MmkvManager {
                     persistServerList(serverList, subId),
                     "Failed to publish profile index",
                 )
-                if (getSelectServer().isNullOrBlank()) {
+                if (getSelectServer().isNullOrBlank() && !isNoSelectionKept()) {
                     requireStorageWrite(
                         mainStorage.encode(KEY_SELECTED_SERVER, key),
                         "Failed to update selected profile",
@@ -363,7 +378,7 @@ object MmkvManager {
             } else {
                 null
             }
-            val replacementSelection = ProfileReplacement.findSelectedReplacement(
+            val replacementSelection = if (isNoSelectionKept()) null else ProfileReplacement.findSelectedReplacement(
                 profiles = profiles,
                 currentSelection = previousSelection,
                 selectedProfile = selectedProfile,

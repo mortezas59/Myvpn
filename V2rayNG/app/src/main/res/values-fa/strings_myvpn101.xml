@@ -30,8 +30,8 @@
     <string name="myvpn_close">بستن</string>
     <string name="myvpn_coach_bolt">سریع‌ترین سرور سالم را خودش پیدا می‌کند و وصل می‌شود.</string>
     <string name="myvpn_coach_bolt_title">⚡ اتصال هوشمند</string>
-    <string name="myvpn_coach_power">به سروری که از لیست انتخاب کرده‌اید وصل یا از آن قطع می‌شود.</string>
-    <string name="myvpn_coach_power_title">دکمه اتصال</string>
+    <string name="myvpn_coach_power">اگر سروری انتخاب کرده باشید همان وصل می‌شود؛ اگر نه، خودش بهترین سرور را پیدا و وصل می‌کند. دوباره بزنید تا قطع شود.</string>
+    <string name="myvpn_coach_power_title">دکمه هوشمند</string>
     <string name="myvpn_designer_by">توسط مهندس صفی‌زاده</string>
     <string name="myvpn_designer_made">ساخته شده با</string>
     <string name="myvpn_drawer_connected">متصل</string>
@@ -61,7 +61,7 @@
     <string name="myvpn_new_8">پشتیبان‌گیری فقط از تنظیمات و پشتیبان خودکار هفتگی</string>
     <string name="myvpn_no_internet">اتصال ممکن نیست، اینترنت خود را روشن کنید</string>
     <string name="myvpn_oss_footer">مجوزهای منبع باز  •  GPL-3.0</string>
-    <string name="myvpn_power_hint">دکمه اتصال: به سرور انتخاب‌شده وصل یا از آن قطع می‌شود</string>
+    <string name="myvpn_power_hint">دکمه هوشمند: اگر سروری انتخاب کرده باشید همان وصل می‌شود؛ اگر نه، خودش بهترین سرور را پیدا و وصل می‌کند. دوباره بزنید تا قطع شود.</string>
     <string name="myvpn_recent_title">اتصال‌های اخیر</string>
     <string name="myvpn_reports_logcat">گزارش فنی (Logcat)</string>
     <string name="myvpn_reset_short">بازنشانی تنظیمات</string>

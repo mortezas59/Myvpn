@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- My VPN 1.0.0 / 807 (#75): badge of the selected server tile -->
+    <string name="myvpn_selected_badge">انتخابی</string>
+</resources>

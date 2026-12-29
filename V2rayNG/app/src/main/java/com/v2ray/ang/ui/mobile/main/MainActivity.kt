@@ -239,19 +239,30 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     /**
-     * My VPN v3: big power button = connect ONLY the selected server (no fallback), or disconnect.
-     * Without a selected server a short hint is shown.
+     * My VPN #75: the ONE smart button. Connected / connecting / smart-testing -> stop it; otherwise the
+     * selected server is connected, and with no server selected smart connect picks the best one (that
+     * server then becomes the selected one and is shown in the list).
      */
     private fun handleFabAction() {
-        when {
-            mainViewModel.isSmartConnecting -> mainViewModel.cancelSmartConnect()
-            mainViewModel.uiState.value.isRunning -> {
+        val state = mainViewModel.uiState.value
+        when (com.v2ray.ang.handler.SmartButton.tapAction(
+            isRunning = state.isRunning,
+            isSmartConnecting = mainViewModel.isSmartConnecting,
+            connecting = state.connecting,
+            selectedGuid = state.selectedGuid
+        )) {
+            com.v2ray.ang.handler.SmartButton.TapAction.CANCEL_SMART -> mainViewModel.cancelSmartConnect()
+            com.v2ray.ang.handler.SmartButton.TapAction.DISCONNECT -> {
                 mainViewModel.markExpectedStop()
                 LauncherManager.stopService(this)
             }
-            mainViewModel.uiState.value.selectedGuid.isNullOrEmpty() -> toast(R.string.myvpn_pick_server_hint)
-            noInternetBlocks() -> Unit
-            else -> requestServiceStart()
+            com.v2ray.ang.handler.SmartButton.TapAction.STOP_CONNECTING -> {
+                mainViewModel.setConnecting(false)
+                mainViewModel.markExpectedStop()
+                LauncherManager.stopService(this)
+            }
+            com.v2ray.ang.handler.SmartButton.TapAction.CONNECT_SELECTED -> if (!noInternetBlocks()) requestServiceStart()
+            com.v2ray.ang.handler.SmartButton.TapAction.SMART_CONNECT -> handleSmartConnect()
         }
     }
 
@@ -344,11 +355,22 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun setSelectServer(guid: String) {
-        val selected = mainViewModel.uiState.value.selectedGuid
-        if (guid != selected) {
-            mainViewModel.updateSelectedGuid(guid)
-            if (mainViewModel.uiState.value.isRunning) mainViewModel.markExpectedStop()
-            LauncherManager.restartService(this)
+        val state = mainViewModel.uiState.value
+        // My VPN #75: tapping the selected server again (while not connected) un-selects it
+        when (com.v2ray.ang.handler.SmartButton.selectAction(
+            tappedGuid = guid,
+            selectedGuid = state.selectedGuid,
+            isRunning = state.isRunning,
+            isSmartConnecting = mainViewModel.isSmartConnecting,
+            connecting = state.connecting
+        )) {
+            com.v2ray.ang.handler.SmartButton.SelectAction.SELECT -> {
+                mainViewModel.updateSelectedGuid(guid)
+                if (mainViewModel.uiState.value.isRunning) mainViewModel.markExpectedStop()
+                LauncherManager.restartService(this)
+            }
+            com.v2ray.ang.handler.SmartButton.SelectAction.UNSELECT -> mainViewModel.clearSelectedGuid()
+            com.v2ray.ang.handler.SmartButton.SelectAction.NONE -> Unit
         }
     }
 

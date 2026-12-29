@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -645,10 +647,11 @@ fun MyVpnServerTile(
         .fillMaxWidth()
         .padding(horizontal = 3.dp, vertical = 3.dp)
     m = if (isSelected) {
+        // 1.0.0 / 807 (#75): selected tile = green frame (+ «انتخابی» badge below)
         m.clip(shape)
             .background(glassFillColor())
-            .background(Brush.linearGradient(listOf(p.accent1.copy(alpha = 0.18f), p.accent2.copy(alpha = 0.20f))))
-            .border(1.8.dp, Brush.linearGradient(listOf(p.accent1, p.accent2)), shape)
+            .background(SelectedGreen.copy(alpha = 0.06f))
+            .border(3.dp, SelectedGreen, shape)
     } else if (isNew) {
         m.glass(shape, border = Color(0xFFF47A16).copy(alpha = 0.75f))
     } else {
@@ -679,6 +682,7 @@ fun MyVpnServerTile(
                     modifier = Modifier.weight(1f)
                 )
                 when {
+                    isSelected -> TileBadge(stringResource(R.string.myvpn_selected_badge), listOf(SelectedGreen, SelectedGreen))
                     isNew -> TileBadge(stringResource(R.string.myvpn_new_badge), IconTint.Orange)
                     isBest -> TileBadge(stringResource(R.string.myvpn_best), IconTint.Orange)
                 }
@@ -716,6 +720,9 @@ fun MyVpnServerTile(
 }
 
 private val TILE_HEIGHT = 66.dp
+
+/** 1.0.0 / 807 (#75): frame + badge colour of the selected server. */
+internal val SelectedGreen = Color(0xFF14BE78)
 
 @Composable
 private fun TileBadge(text: String, tint: List<Color>) {
@@ -767,7 +774,7 @@ data class ConnectionLive(val timer: String?, val down: String?, val up: String?
 
 /**
  * #5 #7 #8 #11a: floating glass bottom bar. Status, timer, server + ping and live ↓/↑ on the start
- * side; the glowing lightning (smart connect) and the big power button (selected server) on the end.
+ * side; on the end the ONE smart button (1.0.0 / 807 #75: selected server, or smart connect when none is selected).
  */
 @Composable
 fun MyVpnConnectBar(
@@ -780,13 +787,10 @@ fun MyVpnConnectBar(
     pingMillis: Long,
     flag: String?,
     live: ConnectionLive,
-    showSmartButton: Boolean,
     shimmer: Boolean = false,
     onAction: (MainAction) -> Unit,
     onPowerLongPress: () -> Unit,
-    onBoltLongPress: () -> Unit,
     onPowerBounds: (Rect) -> Unit,
-    onBoltBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val p = LocalMyVpnPalette.current
@@ -872,17 +876,11 @@ fun MyVpnConnectBar(
                 }
             }
         }
-        if (showSmartButton) {
-            Box(Modifier.onBounds(onBoltBounds)) {
-                SmartBoltButton(busy = busy, attention = !hasSelection && !isRunning && !busy, onClick = { onAction(MainAction.SmartConnect) }, onLongClick = onBoltLongPress)
-            }
-            Spacer(Modifier.width(4.dp))
-        }
+        // 1.0.0 / 807 (#75): ONE smart button (the lightning button is gone); it stays where the power button was
         Box(Modifier.onBounds(onPowerBounds)) {
-            GlowPowerButton(
+            SmartConnectButton(
                 isOn = isRunning,
                 busy = busy || connecting,
-                dimmed = !hasSelection && !isRunning && !busy,
                 trafficLevel = live.trafficLevel,
                 onClick = { onAction(MainAction.ToggleService) },
                 onLongClick = onPowerLongPress,
@@ -914,140 +912,103 @@ private fun Modifier.frostedBar(shape: androidx.compose.ui.graphics.Shape): Modi
 private fun Modifier.onBounds(cb: (Rect) -> Unit): Modifier =
     this.onGloballyPositioned { cb(it.boundsInRoot()) }
 
-/** Lightning (smart connect): glowing gradient ring; pulses to draw attention when no server is selected. */
 @Composable
 private fun glassFillColor(): Color = com.v2ray.ang.ui.mobile.compose.glassFill()
 
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SmartBoltButton(busy: Boolean, attention: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
-    val p = LocalMyVpnPalette.current
-    val haptic = LocalHapticFeedback.current
-    val t = rememberInfiniteTransition(label = "bolt")
-    val pulse by t.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "boltScale")
-    val glow by t.animateFloat(0.35f, 0.85f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "boltGlow")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "boltSpin")
-    val colors = listOf(Color(0xFF8B7BFF), Color(0xFF5B4BFF))
-    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .size(64.dp)
-                .alpha(if (attention || busy) glow else 0.45f)
-                .background(Brush.radialGradient(listOf(Color(0xFF8B7BFF).copy(alpha = 0.7f), Color.Transparent)), CircleShape)
-        )
-        Canvas(Modifier.size(58.dp).rotate(if (busy) spin else 0f)) {
-            drawCircle(
-                brush = Brush.sweepGradient(listOf(p.accent1, Color(0xFF8B7BFF), p.accent2, p.accent1)),
-                style = Stroke(width = 3.dp.toPx())
-            )
-        }
-        Box(
-            Modifier
-                .size(48.dp)
-                .scale(if (attention || busy) pulse else 1f)
-                .shadow(8.dp, CircleShape, ambientColor = colors.last(), spotColor = colors.last())
-                .clip(CircleShape)
-                .background(Brush.linearGradient(colors))
-                .combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.myvpn_smart_button),
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onClick()
-                    },
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onLongClick()
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_bolt_24dp),
-                contentDescription = stringResource(R.string.myvpn_smart_button),
-                tint = Color(0xFFFFE14D),
-                modifier = Modifier.size(28.dp)
-            )
-        }
-    }
-}
-
 /**
- * Big neon power button. Idle: blue gradient; no server selected: dimmed grey; connecting: two
- * glowing rings rotating; connected: green with a calm pulse and a traffic ring that grows and
- * spins faster with more traffic.
+ * 1.0.0 / 807 (#75, approved mockup home_smart_v1.png): the ONE smart button. Outer ring with a
+ * teal -> cyan -> blue sweep gradient, a thin white gap, a glossy green core with a soft white highlight,
+ * a white power icon and a small gold sparkle badge at the top-right (= smart). Same size as the old power
+ * button. Disconnected: calm (static soft glow). Connecting / smart testing: the ring spins fast with a
+ * bright running light. Connected: bright, pulsing glow and the ring turns faster with more traffic.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GlowPowerButton(
+fun SmartConnectButton(
     isOn: Boolean,
     busy: Boolean,
-    dimmed: Boolean,
     trafficLevel: Float,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     contentDescription: String,
     size: Dp = 74.dp,
 ) {
-    val p = LocalMyVpnPalette.current
+    val dark = LocalDarkTheme.current
     val haptic = LocalHapticFeedback.current
-    val transition = rememberInfiniteTransition(label = "power")
+    val transition = rememberInfiniteTransition(label = "smartPower")
     val spin by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "spin")
     val slowSpin by transition.animateFloat(0f, 360f, infiniteRepeatable(tween(4200, easing = LinearEasing)), label = "slowSpin")
     val pulse by transition.animateFloat(0.55f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "pulse")
     val level by animateFloatAsState(trafficLevel.coerceIn(0f, 1f), tween(600), label = "traffic")
-    val colors = when {
-        dimmed -> listOf(Color(0xFFB7C2D3), Color(0xFF8A97AB))
-        busy -> listOf(Color(0xFF39C6FF), Color(0xFF7B5CFF))
-        isOn -> listOf(Color(0xFF2EE59D), Color(0xFF0BA8C9))
-        else -> listOf(Color(0xFF1FC8FF), Color(0xFF2F62FF))
+    val teal = Color(0xFF1EE6AA)
+    val cyan = Color(0xFF28C8FF)
+    val blue = Color(0xFF5A78FF)
+    val ringWidth = 4.dp
+    val gap = 3.dp
+    val ringSize = size + (gap + ringWidth) * 2
+    val boxSize = size * 1.42f
+    val glowAlpha = when {
+        busy -> 0.85f
+        isOn -> 0.50f + 0.45f * pulse * (0.5f + level / 2f)
+        else -> if (dark) 0.34f else 0.40f
     }
-    Box(Modifier.size(size * 1.42f), contentAlignment = Alignment.Center) {
-        // soft glow
+    val ringRotation = when {
+        busy -> spin
+        isOn -> slowSpin * (1f + 3f * level)
+        else -> 0f
+    }
+    Box(Modifier.size(boxSize), contentAlignment = Alignment.Center) {
+        // soft teal / cyan glow
         Box(
             Modifier
-                .size(size * 1.42f)
-                .alpha(if (dimmed) 0.15f else if (isOn) 0.45f + 0.5f * pulse * (0.5f + level / 2f) else if (busy) 0.85f else 0.5f)
-                .background(Brush.radialGradient(listOf(colors[0].copy(alpha = 0.65f), Color.Transparent)), CircleShape)
+                .size(boxSize)
+                .alpha(glowAlpha)
+                .background(
+                    Brush.radialGradient(listOf(teal.copy(alpha = 0.70f), cyan.copy(alpha = 0.32f), Color.Transparent)),
+                    CircleShape
+                )
         )
-        if (busy) {
-            // two glowing rings rotating in opposite directions
-            Canvas(Modifier.size(size * 1.28f).rotate(spin)) {
-                drawArc(
-                    brush = Brush.sweepGradient(listOf(Color.Transparent, colors[0], colors[1])),
-                    startAngle = 0f, sweepAngle = 300f, useCenter = false,
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+        // outer gradient ring (+ running light while busy / connected) and the thin white gap
+        Canvas(Modifier.size(ringSize)) {
+            val ringPx = ringWidth.toPx()
+            val r = this.size.minDimension / 2f
+            drawCircle(
+                color = Color.White.copy(alpha = if (dark) 0.88f else 0.96f),
+                radius = r - ringPx + 0.5f
+            )
+            rotate(ringRotation) {
+                drawCircle(
+                    // as the mockup: teal at the top -> cyan on the right -> blue at the lower left -> teal
+                    brush = Brush.sweepGradient(0f to cyan, 0.5f to blue, 0.75f to teal, 1f to cyan),
+                    radius = r - ringPx / 2f,
+                    style = Stroke(width = ringPx)
                 )
-            }
-            Canvas(Modifier.size(size * 1.14f).rotate(-spin * 0.8f)) {
-                drawArc(
-                    brush = Brush.sweepGradient(listOf(Color.Transparent, colors[1], Color(0xFFB99CFF))),
-                    startAngle = 90f, sweepAngle = 220f, useCenter = false,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        } else if (isOn) {
-            // traffic ring: base track + arc sized by traffic, spinning faster with more traffic
-            Canvas(Modifier.size(size * 1.24f).rotate(slowSpin * (1f + 3f * level))) {
-                drawCircle(color = colors[0].copy(alpha = 0.18f), style = Stroke(width = 4.dp.toPx()))
-                drawArc(
-                    brush = Brush.sweepGradient(listOf(colors[1].copy(alpha = 0.2f), colors[0], Color.White.copy(alpha = 0.9f))),
-                    startAngle = 0f, sweepAngle = 70f + 270f * level, useCenter = false,
-                    style = Stroke(width = (3f + 3f * level).dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-        } else if (!dimmed) {
-            Canvas(Modifier.size(size * 1.2f)) {
-                drawCircle(brush = Brush.sweepGradient(listOf(colors[0], colors[1], colors[0])), alpha = 0.55f, style = Stroke(width = 3.dp.toPx()))
+                if (busy || isOn) {
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            listOf(Color.Transparent, Color.White.copy(alpha = 0f), Color.White.copy(alpha = if (busy) 0.95f else 0.55f + 0.35f * level))
+                        ),
+                        startAngle = 0f, sweepAngle = if (busy) 300f else 70f + 250f * level, useCenter = false,
+                        topLeft = Offset(ringPx / 2f, ringPx / 2f),
+                        size = Size(this.size.width - ringPx, this.size.height - ringPx),
+                        style = Stroke(width = ringPx * 0.7f, cap = StrokeCap.Round)
+                    )
+                }
             }
         }
+        // glossy green core with the white power icon
         Box(
             Modifier
                 .size(size)
-                .shadow(if (dimmed) 2.dp else 12.dp, CircleShape, ambientColor = colors[1], spotColor = colors[1])
+                .shadow(if (isOn || busy) 12.dp else 7.dp, CircleShape, ambientColor = Color(0xFF0A9682), spotColor = Color(0xFF0A9682))
                 .clip(CircleShape)
-                .background(Brush.linearGradient(colors))
-                .border(2.dp, Color.White.copy(alpha = if (dimmed) 0.35f else 0.55f), CircleShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF3CEBB4), Color(0xFF0A9682)),
+                        start = Offset(0f, 0f),
+                        end = Offset(0f, Float.POSITIVE_INFINITY)
+                    )
+                )
                 .combinedClickable(
                     role = Role.Button,
                     onClickLabel = contentDescription,
@@ -1062,6 +1023,18 @@ fun GlowPowerButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            // soft white highlight on top (gloss)
+            Canvas(Modifier.fillMaxSize()) {
+                val w = this.size.width
+                drawOval(
+                    brush = Brush.verticalGradient(
+                        listOf(Color.White.copy(alpha = if (isOn || busy) 0.50f else 0.42f), Color.White.copy(alpha = 0f)),
+                        startY = w * 0.06f, endY = w * 0.50f
+                    ),
+                    topLeft = Offset(w * 0.17f, w * 0.06f),
+                    size = Size(w * 0.66f, w * 0.40f)
+                )
+            }
             Canvas(Modifier.size(size * 0.44f)) {
                 val w = this.size.width
                 val stroke = w * 0.13f
@@ -1077,6 +1050,40 @@ fun GlowPowerButton(
                     start = Offset(w / 2, 0f), end = Offset(w / 2, w * 0.48f),
                     strokeWidth = stroke, cap = StrokeCap.Round
                 )
+            }
+        }
+        // small gold sparkle badge at the top-right of the ring (= smart); absolute so RTL keeps it on the right
+        val badgeOffset = (ringSize / 2) * 0.7071f
+        Box(
+            Modifier
+                .absoluteOffset(x = badgeOffset, y = -badgeOffset)
+                .size(26.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .alpha(if (isOn || busy) 0.75f else 0.5f)
+                    .background(Brush.radialGradient(listOf(Color(0xFFFFC83C).copy(alpha = 0.6f), Color.Transparent)), CircleShape)
+            )
+            Canvas(Modifier.size(20.dp)) {
+                val r = this.size.minDimension / 2f
+                val c = center
+                drawCircle(Color.White, radius = r)
+                drawCircle(Color(0xFFFFC83C), radius = r - 0.9.dp.toPx(), style = Stroke(width = 1.8.dp.toPx()))
+                val outer = r * 0.62f
+                val inner = outer * 0.30f
+                val star = androidx.compose.ui.graphics.Path().apply {
+                    for (i in 0 until 8) {
+                        val ang = Math.toRadians(-90.0 + i * 45.0)
+                        val rad = if (i % 2 == 0) outer else inner
+                        val x = c.x + (rad * kotlin.math.cos(ang)).toFloat()
+                        val y = c.y + (rad * kotlin.math.sin(ang)).toFloat()
+                        if (i == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+                drawPath(star, Brush.linearGradient(listOf(Color(0xFFFFD75A), Color(0xFFF5A623)), start = Offset(c.x, c.y - outer), end = Offset(c.x, c.y + outer)))
             }
         }
     }

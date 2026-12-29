@@ -1127,6 +1127,12 @@ class MainViewModel(
         _uiState.update { it.copy(selectedGuid = guid) }
     }
 
+    /** My VPN #75: no server selected (tap the selected tile again); the smart button then runs smart connect. */
+    fun clearSelectedGuid() {
+        MmkvManager.clearSelectServer()
+        _uiState.update { it.copy(selectedGuid = null) }
+    }
+
     fun refreshSelectedGuid() {
         _uiState.update { it.copy(selectedGuid = getSelectServer()) }
     }

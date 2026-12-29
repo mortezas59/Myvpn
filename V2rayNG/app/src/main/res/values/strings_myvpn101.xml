@@ -30,8 +30,8 @@
     <string name="myvpn_close">Close</string>
     <string name="myvpn_coach_bolt">Finds the fastest working server by itself and connects.</string>
     <string name="myvpn_coach_bolt_title">⚡ Smart connect</string>
-    <string name="myvpn_coach_power">Connects to (or disconnects from) the server you picked in the list.</string>
-    <string name="myvpn_coach_power_title">Connect button</string>
+    <string name="myvpn_coach_power">If you picked a server, that one connects; if not, it finds the best server by itself and connects. Tap again to disconnect.</string>
+    <string name="myvpn_coach_power_title">Smart button</string>
     <string name="myvpn_designer_by">by Eng. Safizadeh</string>
     <string name="myvpn_designer_made">Made with</string>
     <string name="myvpn_drawer_connected">Connected</string>
@@ -61,7 +61,7 @@
     <string name="myvpn_new_8">Settings-only backup and weekly auto backup</string>
     <string name="myvpn_no_internet">Cannot connect, turn on your internet</string>
     <string name="myvpn_oss_footer">Open source licences  •  GPL-3.0</string>
-    <string name="myvpn_power_hint">Connect button: connects to / disconnects from the selected server</string>
+    <string name="myvpn_power_hint">Smart button: if you picked a server, that one connects; if not, it finds the best server by itself and connects. Tap again to disconnect.</string>
     <string name="myvpn_recent_title">Recent connections</string>
     <string name="myvpn_reports_logcat">Technical log (Logcat)</string>
     <string name="myvpn_reset_short">Reset settings</string>

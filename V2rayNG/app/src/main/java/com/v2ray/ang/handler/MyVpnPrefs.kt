@@ -11,8 +11,11 @@ object MyVpnPrefs {
     const val PREF_SHOW_PING = "myvpn_show_ping"
     const val PREF_SHOW_SMART_BUTTON = "myvpn_show_smart_button"
 
-    /** 1.0.1: first-launch coach marks over the power / lightning buttons were shown. */
-    const val PREF_COACH_SHOWN = "myvpn_coach_shown_101"
+    /**
+     * First-launch coach mark was shown. 1.0.0 / 807 (#75): new key so the single tip about the new smart
+     * button is shown once more after the update (the old key "myvpn_coach_shown_101" covered power + lightning).
+     */
+    const val PREF_COACH_SHOWN = "myvpn_coach_shown_807"
     /** 1.0.1: version whose «تازه‌های این نسخه» card was already seen (open on first visit only). */
     const val PREF_WHATS_NEW_SEEN = "myvpn_whats_new_seen"
     /** 1.0.1: home filters «منتخب‌ها» and «آماده اتصال». */
