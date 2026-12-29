@@ -154,3 +154,20 @@ kept in the list). Ad-block real test: work/adtest102 (run_test.py + RESULTS.md;
   (GlassRow full text, rememberDecorAnimationsOn).
 - Strings: res/values{,-fa}/strings_myvpn102.xml. Drawables: ic_mv_widgets, ic_mv_split, ic_mv_power.
 Screenshots: still not possible on linux-arm64 (no Robolectric native runtime / layoutlib / emulator) — code-reviewed only.
+
+## 1.0.0 (versionCode 804) — built 2026-12-29
+versionName 1.0.0 (user decision; the name went DOWN from 1.0.2, versionCode keeps rising) -> arm64 APK versionCode 4000804.
+arm64-v8a only, playstore flavor, same key. Build: work/vpnbuild/run100.sh <log> <tasks> (wraps runb.sh, background).
+Tests: 323 pass (311 + MyVpn100Test 9 + MainImportMenu100Test 3).
+
+### Files (1.0.0)
+- handler/MyVpn100.kt (new): MyVpn100 (filter empty state #50, picker languages #63, what's-new key "name (code)" #62,
+  support report + t.me/AIAppStudio?direct #59, tab widths / scroll target #54, tile title clean-up #55, chip colouring #61),
+  AboutWave (#65 wave timing).
+- UI: MainScreen (header order, no recents), MyVpnHome (HomeChipsRow capsules, fixed-height tile, frostedBar, FitText server
+  name), MainGroupTab (FitOrScrollRow + selected tab centring), MainServerPager (FilterEmptyState), MainImportMenu (green /
+  orange rows + «افزودن دستی»), About (one-line cards + wave, WHATS_NEW_100), Reports (chip labels, sendToSupport),
+  GeneralSettings (fa/en picker, reset card, ic_mv_lang_fa), SettingsActivity (routing row inside «تنظیمات VPN»),
+  ErrorReportActivity (string resources), MyVpnDesign.SegmentChip (shrink to fit).
+- Widget: drawable-nodpi/widget_app_icon.png (rounded launcher icon) replaces the «M» circle in layout/widget_myvpn.xml.
+- Strings: res/values{,-fa}/strings_myvpn100.xml; values/strings.xml title_error_report / auto-reconnect now English.

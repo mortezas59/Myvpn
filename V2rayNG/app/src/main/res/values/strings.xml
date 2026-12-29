@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">My VPN</string>
-    <string name="title_error_report" translatable="false">گزارش خطا</string>
-    <string name="title_pref_auto_reconnect" translatable="false">اتصال مجدد خودکار</string>
-    <string name="summary_pref_auto_reconnect" translatable="false">هر ۶۰ ثانیه اتصال بررسی می‌شود و پس از ۲ خطای پیاپی به سریع‌ترین سرور بعدی سوییچ می‌کند</string>
+    <string name="title_error_report">Error report</string>
+    <string name="title_pref_auto_reconnect">Auto reconnect</string>
+    <string name="summary_pref_auto_reconnect">The connection is checked every 60 seconds; after 2 failures in a row it switches to the next fastest server</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>

@@ -166,7 +166,6 @@ fun MainScreen(
     var coachShown by com.v2ray.ang.handler.MmkvManager.rememberMmkvBool(com.v2ray.ang.handler.MyVpnPrefs.PREF_COACH_SHOWN, false)
     var powerBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var boltBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val sortedFastest = remember { com.v2ray.ang.handler.MmkvManager.decodeSettingsBool(com.v2ray.ang.AppConfig.PREF_AUTO_SORT_AFTER_TEST, true) }
 
     // connection timer start (kept across screens; set the first time the home sees the tunnel up)
     var connectedSince by remember { mutableLongStateOf(com.v2ray.ang.handler.MmkvManager.decodeSettingsLong(KEY_CONNECTED_SINCE, 0L)) }
@@ -210,26 +209,7 @@ fun MainScreen(
             kotlinx.coroutines.delay(1000L)
         }
     }
-    // «اتصال‌های اخیر»: last servers that connected well (hidden recent list)
-    var recent by remember { mutableStateOf<List<RecentServerUi>>(emptyList()) }
-    LaunchedEffect(groups, isRunning, selectedGuid) {
-        recent = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            try {
-                val all = com.v2ray.ang.handler.MmkvManager.decodeEnabledServerList()
-                com.v2ray.ang.handler.RecentServers.recentGuids(all).take(3).mapNotNull { guid ->
-                    val prof = com.v2ray.ang.handler.MmkvManager.decodeServerConfig(guid) ?: return@mapNotNull null
-                    RecentServerUi(
-                        guid = guid,
-                        title = com.v2ray.ang.handler.ServerName.display(prof.remarks),
-                        flag = com.v2ray.ang.handler.ServerFlag.flagOf(prof.remarks),
-                        delayMillis = com.v2ray.ang.handler.MmkvManager.decodeServerAffiliationInfo(guid)?.testDelayMillis ?: 0L
-                    )
-                }
-            } catch (_: Exception) {
-                emptyList()
-            }
-        }
-    }
+    // 1.0.0 (#53): «اتصال‌های اخیر» removed from home
     val drawerSelected = remember(selectedGuid, groups) { selectedGuid?.let { com.v2ray.ang.handler.MmkvManager.decodeServerConfig(it) } }
 
     ModalNavigationDrawer(
@@ -353,15 +333,15 @@ fun MainScreen(
                                 ),
                                 favoritesOnly = favoritesOnly,
                                 readyOnly = readyOnly,
+                                onShowAll = { favoritesOnly = false; readyOnly = false },
                                 header = {
                                     HomeHeader(
                                         group = group,
                                         mainViewModel = mainViewModel,
                                         favoritesOnly = favoritesOnly,
                                         readyOnly = readyOnly,
-                                        searchQuery = searchQuery,
-                                        recent = recent,
-                                        sortedFastest = sortedFastest,
+                                        updating = isLoading,
+                                        testing = uiState.isTesting && uiState.smartPhase == null,
                                         onAction = onAction,
                                         onToggleFavorites = { favoritesOnly = !favoritesOnly },
                                         onToggleReady = { readyOnly = !readyOnly },
@@ -444,28 +424,39 @@ fun MainScreen(
 
 private const val KEY_CONNECTED_SINCE = "myvpn_connected_since"
 
-/** Scrolling header of every subscription page: the three glass cards (#12), recents (#11c), title. */
+/**
+ * Scrolling header of every subscription page.
+ * 1.0.0 (#53): 4 capsules (moved up) -> subscription card «الماس • ۱۵۲۳ سرور • به‌روزرسانی: …» -> tiles.
+ * «اتصال‌های اخیر», «سرورها» and «سریع‌ترین‌ها اول» are gone.
+ */
 @Composable
 private fun HomeHeader(
     group: com.v2ray.ang.dto.GroupMapItem,
     mainViewModel: MainViewModel,
     favoritesOnly: Boolean,
     readyOnly: Boolean,
-    searchQuery: String,
-    recent: List<RecentServerUi>,
-    sortedFastest: Boolean,
+    updating: Boolean,
+    testing: Boolean,
     onAction: (MainAction) -> Unit,
     onToggleFavorites: () -> Unit,
     onToggleReady: () -> Unit,
 ) {
-    val p = com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette.current
     val serverFlow = remember(group.id, mainViewModel) { mainViewModel.serversForGroup(group.id) }
     val servers by serverFlow.collectAsStateWithLifecycle()
     val gem = remember(group.id, group.remarks) {
         val url = if (group.id.isEmpty()) null else com.v2ray.ang.handler.MmkvManager.decodeSubscription(group.id)?.url
         com.v2ray.ang.handler.SubBrand.gemOf(url, group.remarks)
     }
-    Column(Modifier.padding(horizontal = 3.dp)) {
+    Column(Modifier.padding(horizontal = 3.dp).padding(bottom = 4.dp)) {
+        HomeChipsRow(
+            favoritesActive = favoritesOnly,
+            readyActive = readyOnly,
+            updating = updating,
+            testing = testing,
+            onAction = onAction,
+            onToggleFavorites = onToggleFavorites,
+            onToggleReady = onToggleReady,
+        )
         SubscriptionInfoCard(
             title = group.remarks,
             gem = gem,
@@ -473,24 +464,5 @@ private fun HomeHeader(
             lastUpdated = group.lastUpdated,
             showUpdated = group.id.isNotEmpty(),
         )
-        HomeChipsCard(
-            favoritesActive = favoritesOnly,
-            readyActive = readyOnly,
-            onAction = onAction,
-            onToggleFavorites = onToggleFavorites,
-            onToggleReady = onToggleReady,
-        )
-        // 1.0.2 (#31): the search box was removed from home
-        RecentConnectionsRow(items = recent, onClick = { onAction(MainAction.ConnectRecent(it)) })
-        androidx.compose.foundation.layout.Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 0.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            com.v2ray.ang.ui.mobile.compose.SectionTitle(stringResource(com.v2ray.ang.R.string.myvpn_servers))
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-            if (sortedFastest) androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.myvpn_sorted_fastest), color = p.sub, fontSize = 12.sp)
-        }
     }
 }

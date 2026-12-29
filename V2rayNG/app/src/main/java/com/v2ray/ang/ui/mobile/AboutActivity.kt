@@ -111,6 +111,12 @@ internal val WHATS_NEW_102 = listOf(
     R.string.myvpn_new102_5, R.string.myvpn_new102_6, R.string.myvpn_new102_7, R.string.myvpn_new102_8,
 )
 
+/** 1.0.0 (#62): «تازه‌های نسخه 1.0.0» = the 10 simple feature lines (user-approved, whatsnew_1.0.0.png). */
+internal val WHATS_NEW_100 = listOf(
+    R.string.myvpn_new100_1, R.string.myvpn_new100_2, R.string.myvpn_new100_3, R.string.myvpn_new100_4, R.string.myvpn_new100_5,
+    R.string.myvpn_new100_6, R.string.myvpn_new100_7, R.string.myvpn_new100_8, R.string.myvpn_new100_9, R.string.myvpn_new100_10,
+)
+
 /** Update badge states (#19). 1.0.2 (#42e): IDLE = no badge until «به‌روزرسانی برنامه» is tapped. */
 internal enum class UpdateUi { IDLE, CHECKING, LATEST, AVAILABLE, FAILED }
 
@@ -135,9 +141,13 @@ fun AboutScreen(
     val shareTitle = stringResource(R.string.myvpn_share_app)
     val copiedText = stringResource(R.string.myvpn_version_copied)
     val firstVisit = remember {
+        // 1.0.0 (#62): keyed by name AND versionCode, so 1.0.2 -> 1.0.0 still counts as new (no ordering)
         val seen = com.v2ray.ang.handler.MmkvManager.decodeSettingsString(MyVpnPrefs.PREF_WHATS_NEW_SEEN, "")
-        (seen != BuildConfig.VERSION_NAME).also {
-            com.v2ray.ang.handler.MmkvManager.encodeSettings(MyVpnPrefs.PREF_WHATS_NEW_SEEN, BuildConfig.VERSION_NAME)
+        com.v2ray.ang.handler.MyVpn100.isNewWhatsNew(seen, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE).also {
+            com.v2ray.ang.handler.MmkvManager.encodeSettings(
+                MyVpnPrefs.PREF_WHATS_NEW_SEEN,
+                com.v2ray.ang.handler.MyVpn100.whatsNewKey(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+            )
         }
     }
     // 1.0.2 (#42): collapsed so the page fits in one glance
@@ -222,32 +232,38 @@ fun AboutScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            // (b) 4 slim full-width cards: تلگرام، گیتهاب من، به‌روزرسانی برنامه، اشتراک‌گذاری
+            // 1.0.0 (#65, about_1.0.0.png): 4 slim cards with ONE line each; a light streak flows down the cards
+            // one after another (the icon tile flashes as it passes), then ~5 s rest; pauses in battery saver
+            val wave = rememberAboutWave(decorOn)
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 AboutCard(
-                    title = stringResource(R.string.myvpn_tile_telegram), subtitle = stringResource(R.string.myvpn_tile_telegram_sub),
+                    text = stringResource(R.string.myvpn_about_line_telegram),
                     imageRes = R.drawable.myvpn_ic_telegram, colors = listOf(Color(0xFF1E74E0), Color(0xFF3FB8F5)),
+                    wave = wave, index = 0,
                     onClick = { viewModel.openTelegramChannelUrl(context) }
                 )
                 AboutCard(
-                    title = stringResource(R.string.myvpn_tile_github), subtitle = stringResource(R.string.myvpn_tile_github_sub),
+                    text = stringResource(R.string.myvpn_about_line_github),
                     imageRes = R.drawable.myvpn_ic_github, colors = listOf(Color(0xFF1E2433), Color(0xFF4A5368)),
+                    wave = wave, index = 1,
                     onClick = {
                         val repo = MyVpnPrefs.GITHUB_REPO
                         Utils.openUri(context, if (repo.isBlank()) AppConfig.APP_URL else "https://github.com/$repo")
                     }
                 )
                 AboutCard(
-                    title = stringResource(R.string.myvpn_tile_update_full), subtitle = stringResource(R.string.myvpn_tile_update_sub),
+                    text = stringResource(R.string.myvpn_about_line_update),
                     imageRes = R.drawable.myvpn_ic_update, colors = listOf(Color(0xFF0E9F73), Color(0xFF2BD49A)),
+                    wave = wave, index = 2,
                     onClick = {
                         val url = updateUrl
                         if (updateUi == UpdateUi.AVAILABLE && url != null) Utils.openUri(context, url) else runCheck()
                     }
                 )
                 AboutCard(
-                    title = stringResource(R.string.myvpn_tile_share), subtitle = stringResource(R.string.myvpn_tile_share_sub),
+                    text = stringResource(R.string.myvpn_about_line_share),
                     imageRes = R.drawable.myvpn_ic_share, colors = listOf(Color(0xFF6A3FE8), Color(0xFF9B7BFF)),
+                    wave = wave, index = 3,
                     onClick = { share() }
                 )
             }
@@ -281,7 +297,7 @@ fun AboutScreen(
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = whatsNewOpen) {
                     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WHATS_NEW_102.forEach { res ->
+                        WHATS_NEW_100.forEach { res ->
                             Row(verticalAlignment = Alignment.Top) {
                                 Box(Modifier.padding(top = 7.dp).size(7.dp).clip(CircleShape).background(p.accent1))
                                 Spacer(Modifier.width(10.dp))
@@ -341,19 +357,62 @@ fun AboutScreen(
     }
 }
 
-/** 1.0.2 (#42b): slim full-width colourful card: app-style icon, full title + subtitle, chevron. */
+/** 1.0.0 (#65): master clock of the About light wave (ms inside one cycle), or null when paused. */
 @Composable
-private fun AboutCard(title: String, subtitle: String, imageRes: Int, colors: List<Color>, onClick: () -> Unit) {
+private fun rememberAboutWave(animate: Boolean): androidx.compose.runtime.State<Float>? {
+    if (!animate) return null
+    val period = com.v2ray.ang.handler.AboutWave.periodMs(4).toFloat()
+    return androidx.compose.animation.core.rememberInfiniteTransition(label = "aboutWave").animateFloat(
+        initialValue = 0f, targetValue = period,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(period.toInt(), easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "aboutWaveT"
+    )
+}
+
+/**
+ * 1.0.0 (#65b): slim full-width colourful card with ONE line of text; the static diagonal gloss (#52) is
+ * replaced by a moving light streak (wave, #65) that also lights up the icon tile as it passes.
+ */
+@Composable
+private fun AboutCard(text: String, imageRes: Int, colors: List<Color>, wave: androidx.compose.runtime.State<Float>?, index: Int, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val iconCenterPx = with(density) { (12.dp + 22.dp).toPx() }
+    val iconHalfPx = with(density) { 22.dp.toPx() }
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 62.dp)
             .shadow(6.dp, shape, ambientColor = colors.first(), spotColor = colors.first())
             .clip(shape)
             .background(Brush.horizontalGradient(colors))
-            .drawBehind {
-                drawCircle(Color.White.copy(alpha = 0.12f), radius = size.width * 0.42f, center = Offset(size.width * 0.15f, -size.height * 1.1f))
+            .drawWithContent {
+                drawContent()
+                val t = wave?.value ?: return@drawWithContent
+                val prog = com.v2ray.ang.handler.AboutWave.progress(t.toLong(), index) ?: return@drawWithContent
+                // the streak travels from the start edge (icon side) to the end edge
+                val x = com.v2ray.ang.handler.AboutWave.streakX(prog, size.width, rtl)
+                val w = size.width * 0.16f
+                drawRect(
+                    Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
+                        start = Offset(x - w, 0f), end = Offset(x + w, size.height)
+                    )
+                )
+                // icon tile flash while the streak crosses it
+                val iconX = if (rtl) size.width - iconCenterPx else iconCenterPx
+                val flash = com.v2ray.ang.handler.AboutWave.flash(x, iconX, iconHalfPx + w)
+                if (flash > 0f) {
+                    drawRoundRect(
+                        Color.White.copy(alpha = 0.42f * flash),
+                        topLeft = Offset(iconX - iconHalfPx, size.height / 2f - iconHalfPx),
+                        size = androidx.compose.ui.geometry.Size(iconHalfPx * 2f, iconHalfPx * 2f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(iconHalfPx * 0.55f)
+                    )
+                }
             }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -364,10 +423,9 @@ private fun AboutCard(title: String, subtitle: String, imageRes: Int, colors: Li
             modifier = Modifier.size(44.dp).shadow(5.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(subtitle, color = Color.White.copy(alpha = 0.92f), fontSize = 12.5.sp, lineHeight = 18.sp)
-        }
+        com.v2ray.ang.ui.mobile.main.component.FitText(
+            text, Color.White, maxSize = 16.5f, minSize = 11f, modifier = Modifier.weight(1f)
+        )
         Icon(painterResource(R.drawable.ic_chevron_forward_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }

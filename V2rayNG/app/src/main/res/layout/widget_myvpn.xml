@@ -112,19 +112,12 @@
             </LinearLayout>
         </LinearLayout>
 
-        <FrameLayout
+        <!-- My VPN 1.0.0 (#57): the app's own launcher icon (rounded square) instead of the red «M» circle -->
+        <ImageView
             android:layout_width="46dp"
             android:layout_height="46dp"
-            android:background="@drawable/widget_myvpn_logo">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="M"
-                android:textColor="#FFFFFFFF"
-                android:textSize="25sp"
-                android:textStyle="bold" />
-        </FrameLayout>
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:src="@drawable/widget_app_icon" />
     </LinearLayout>
 </FrameLayout>

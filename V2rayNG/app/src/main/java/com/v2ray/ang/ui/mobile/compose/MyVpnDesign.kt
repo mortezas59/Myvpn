@@ -36,6 +36,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -383,7 +385,7 @@ fun MyVpnChip(
     }
 }
 
-/** Equal-width filter chip («همه / فقط خطاها / …»): one line, ellipsized. */
+/** Filter chip («همه / فقط خطاها / …»): one line, shrinks to fit. */
 @Composable
 fun SegmentChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val p = LocalMyVpnPalette.current
@@ -396,9 +398,17 @@ fun SegmentChip(label: String, selected: Boolean, onClick: () -> Unit, modifier:
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
+        // My VPN 1.0.0 (#58): the label shrinks until it fits in full (never «…»)
+        var size by remember(label) { androidx.compose.runtime.mutableFloatStateOf(13f) }
+        var ready by remember(label) { mutableStateOf(false) }
         Text(
-            label, color = if (selected) Color.White else p.fg, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis
+            label, color = if (selected) Color.White else p.fg, fontWeight = FontWeight.Bold, fontSize = size.sp,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Clip,
+            modifier = Modifier.drawWithContent { if (ready) drawContent() },
+            onTextLayout = { r ->
+                val next = com.v2ray.ang.handler.TextFit.nextSize(size, 8f, r.didOverflowWidth)
+                if (next != null) size = next else ready = true
+            }
         )
     }
 }

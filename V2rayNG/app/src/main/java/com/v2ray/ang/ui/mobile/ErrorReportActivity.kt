@@ -54,7 +54,7 @@ fun ErrorReportScreen(onBackClick: () -> Unit) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
-        topBar = { AppTopBar(title = "گزارش خطا", onBackClick = onBackClick) }
+        topBar = { AppTopBar(title = androidx.compose.ui.res.stringResource(R.string.title_error_report), onBackClick = onBackClick) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -68,16 +68,16 @@ fun ErrorReportScreen(onBackClick: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 // My VPN 1.0.1 (#28): shared gradient / outlined buttons
-                com.v2ray.ang.ui.mobile.compose.PrimaryButton("کپی", enabled = !empty, onClick = { copyText(context, text) }, modifier = Modifier.weight(1f))
-                com.v2ray.ang.ui.mobile.compose.PrimaryButton("ارسال", enabled = !empty, onClick = { shareText(context, text) }, modifier = Modifier.weight(1f))
-                com.v2ray.ang.ui.mobile.compose.SecondaryButton("پاک کردن", enabled = !empty, onClick = {
+                com.v2ray.ang.ui.mobile.compose.PrimaryButton(androidx.compose.ui.res.stringResource(R.string.myvpn_errrep_copy), enabled = !empty, onClick = { copyText(context, text) }, modifier = Modifier.weight(1f))
+                com.v2ray.ang.ui.mobile.compose.PrimaryButton(androidx.compose.ui.res.stringResource(R.string.myvpn_errrep_send), enabled = !empty, onClick = { shareText(context, text) }, modifier = Modifier.weight(1f))
+                com.v2ray.ang.ui.mobile.compose.SecondaryButton(androidx.compose.ui.res.stringResource(R.string.myvpn_errrep_clear), enabled = !empty, onClick = {
                     ErrorReport.clear()
                     text = ErrorReport.read()
                 }, modifier = Modifier.weight(1f).align(Alignment.CenterVertically))
             }
             if (empty) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("خطایی ثبت نشده", style = MaterialTheme.typography.titleMedium)
+                    Text(androidx.compose.ui.res.stringResource(R.string.myvpn_errrep_empty), style = MaterialTheme.typography.titleMedium)
                 }
             } else {
                 SelectionContainer(
@@ -100,7 +100,7 @@ private fun copyText(context: Context, text: String) {
     try {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("error report", text))
-        Toast.makeText(context, "کپی شد", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.myvpn_errrep_copied), Toast.LENGTH_SHORT).show()
     } catch (_: Exception) {
     }
 }
@@ -109,10 +109,10 @@ private fun shareText(context: Context, text: String) {
     try {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.app_name) + " - گزارش خطا")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.app_name) + " - " + context.getString(R.string.title_error_report))
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        context.startActivity(Intent.createChooser(send, "ارسال گزارش خطا").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.myvpn_errrep_send_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
     }
 }

@@ -104,8 +104,10 @@ fun GeneralSettingsScreen(
     }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showLanguage by remember { mutableStateOf(false) }
-    val languageOptions = Language.languageEntries.zip(Language.languageValues)
-    val languageName = languageOptions.firstOrNull { it.second == language }?.first ?: language
+    // My VPN 1.0.0 (#63): the picker offers only فارسی and English
+    val allLanguages = Language.languageEntries.zip(Language.languageValues)
+    val languageOptions = com.v2ray.ang.handler.MyVpn100.pickerLanguages().map { it.nativeName to it.code }
+    val languageName = allLanguages.firstOrNull { it.second == language }?.first ?: language
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -126,7 +128,7 @@ fun GeneralSettingsScreen(
             GlassRow(
                 title = stringResource(R.string.myvpn_language),
                 subtitle = languageName,
-                iconRes = R.drawable.ic_translate_24dp,
+                iconRes = R.drawable.ic_mv_lang_fa,
                 tint = IconTint.Blue,
                 onClick = { showLanguage = true }
             )
@@ -149,8 +151,7 @@ fun GeneralSettingsScreen(
                 subtitle = stringResource(R.string.myvpn_reset_summary),
                 iconRes = R.drawable.ic_mv_reset,
                 tint = IconTint.Red,
-                danger = true,
-                chevron = false,
+                // My VPN 1.0.0 (#64): same white glass card as the others (dark title, chevron); only the icon is red
                 onClick = { showResetConfirm = true }
             )
             Spacer(Modifier.height(16.dp))

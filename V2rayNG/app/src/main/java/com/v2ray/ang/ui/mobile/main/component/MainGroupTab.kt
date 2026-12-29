@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -75,9 +77,13 @@ fun GroupTabBar(
     modifier: Modifier = Modifier
 ) {
     val selectedIndex = selectedTabIndex.coerceIn(0, groups.lastIndex)
-    // My VPN 1.0.1 (#13): tabs always share the bar width (up to 4), text shrinks / ellipsizes so the
-    // name AND the server-count badge of every tab stay fully visible.
-    val fit = groups.size <= 4
+    // My VPN 1.0.0 (#54): every tab keeps its full name + count. While they all fit, the spare width is
+    // shared out; when they don't, the row scrolls left/right (swipe) and the selected tab scrolls into view.
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val tabBounds = remember { androidx.compose.runtime.mutableStateMapOf<Int, Pair<Int, Int>>() }
+    var contentWidth by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -85,25 +91,73 @@ fun GroupTabBar(
             .glass(CircleShape)
             .padding(TAB_BAR_PADDING)
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .then(if (fit) Modifier else Modifier.horizontalScroll(rememberScrollState())),
-            horizontalArrangement = Arrangement.spacedBy(TAB_SPACING)
-        ) {
-            groups.forEachIndexed { index, group ->
-                key(group.id) {
-                    val serverFlow = remember(group.id, mainViewModel) {
-                        mainViewModel.serversForGroup(group.id)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val available = constraints.maxWidth
+            LaunchedEffect(selectedIndex, tabBounds[selectedIndex], contentWidth, available) {
+                val b = tabBounds[selectedIndex] ?: return@LaunchedEffect
+                val target = com.v2ray.ang.handler.MyVpn100.tabScrollTarget(
+                    tabLeft = b.first, tabWidth = b.second, contentWidth = contentWidth,
+                    viewportWidth = available, rtl = rtl
+                )
+                if (target != scroll.value) scroll.animateScrollTo(target.coerceIn(0, scroll.maxValue))
+            }
+            Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
+                FitOrScrollRow(
+                    availableWidth = available,
+                    spacing = with(density) { TAB_SPACING.roundToPx() },
+                    minTab = with(density) { 72.dp.roundToPx() },
+                    onContentWidth = { contentWidth = it }
+                ) {
+                    groups.forEachIndexed { index, group ->
+                        key(group.id) {
+                            val serverFlow = remember(group.id, mainViewModel) {
+                                mainViewModel.serversForGroup(group.id)
+                            }
+                            GroupTabItem(
+                                group = group,
+                                selected = index == selectedIndex,
+                                serverFlow = serverFlow,
+                                onClick = { onTabClick(index) },
+                                modifier = Modifier.onGloballyPositioned { c ->
+                                    tabBounds[index] = c.positionInParent().x.toInt() to c.size.width
+                                }
+                            )
+                        }
                     }
-                    GroupTabItem(
-                        group = group,
-                        selected = index == selectedIndex,
-                        serverFlow = serverFlow,
-                        onClick = { onTabClick(index) },
-                        modifier = if (fit) Modifier.weight(1f) else Modifier.widthIn(min = 110.dp)
-                    )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Lays the tabs out at their natural width (name + count never shrink); when they are narrower than
+ * [availableWidth] together, the spare width is shared out equally so the bar stays full.
+ */
+@Composable
+private fun FitOrScrollRow(
+    availableWidth: Int,
+    spacing: Int,
+    minTab: Int,
+    onContentWidth: (Int) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Layout(content) { measurables, constraints ->
+        val h = constraints.maxHeight.takeIf { it != Constraints.Infinity }
+        val natural = measurables.map { maxOf(it.maxIntrinsicWidth(h ?: Constraints.Infinity), minTab) }
+        val widths = com.v2ray.ang.handler.MyVpn100.tabWidths(natural, spacing, availableWidth)
+        val placeables = measurables.mapIndexed { i, m ->
+            m.measure(Constraints(minWidth = widths[i], maxWidth = widths[i], minHeight = 0, maxHeight = h ?: Constraints.Infinity))
+        }
+        val total = widths.sum() + spacing * (widths.size - 1).coerceAtLeast(0)
+        val width = maxOf(total, minOf(availableWidth, constraints.maxWidth))
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        onContentWidth(width)
+        layout(width, height) {
+            var x = 0
+            placeables.forEach { pl ->
+                pl.placeRelative(x, (height - pl.height) / 2)
+                x += pl.width + spacing
             }
         }
     }
@@ -141,11 +195,14 @@ private fun GroupTabItem(
             GemIcon(gem, 20.dp)
             Spacer(Modifier.width(5.dp))
         }
-        FitText(
+        Text(
             text = group.remarks,
             color = if (selected) Color.White else palette.fg.copy(alpha = 0.75f),
-            maxSize = 16f, minSize = 10f,
-            modifier = Modifier.weight(1f, fill = false)
+            fontFamily = com.v2ray.ang.ui.mobile.compose.VazirFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            maxLines = 1,
+            softWrap = false
         )
         if (count > 0) {
             Spacer(Modifier.width(6.dp))

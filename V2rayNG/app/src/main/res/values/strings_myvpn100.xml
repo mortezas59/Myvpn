@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.0 (versionCode 804, changes #50-#66) -->
+<resources>
+    <string name="myvpn_filter_empty">No servers match the current filters</string>
+    <string name="myvpn_filter_show_all">Show all</string>
+    <string name="myvpn_add_manual">Add manually</string>
+    <string name="myvpn_reports_system">System log</string>
+    <string name="myvpn_report_sent_hint">Report copied; paste it in the chat and send</string>
+    <string name="myvpn_about_line_telegram">Join our Telegram channel</string>
+    <string name="myvpn_about_line_github">Star our project on GitHub</string>
+    <string name="myvpn_about_line_update">Check for a new version</string>
+    <string name="myvpn_about_line_share">Send it to your friends</string>
+    <string name="myvpn_new100_1">Modern, beautiful design</string>
+    <string name="myvpn_new100_2">Working, unlimited and fast servers</string>
+    <string name="myvpn_new100_3">Smart connect to the fastest server with one tap</string>
+    <string name="myvpn_new100_4">Blocks ads in apps and websites</string>
+    <string name="myvpn_new100_5">Iranian sites without VPN and without using VPN data</string>
+    <string name="myvpn_new100_6">Home-screen widget and quick-settings tile</string>
+    <string name="myvpn_new100_7">Servers update automatically</string>
+    <string name="myvpn_new100_8">Light and dark themes, fully Persian</string>
+    <string name="myvpn_new100_9">Easy on the battery</string>
+    <string name="myvpn_new100_10">Send a problem report to support easily</string>
+    <string name="myvpn_errrep_copy">Copy</string>
+    <string name="myvpn_errrep_send">Send</string>
+    <string name="myvpn_errrep_clear">Clear</string>
+    <string name="myvpn_errrep_empty">No errors recorded</string>
+    <string name="myvpn_errrep_copied">Copied</string>
+    <string name="myvpn_errrep_send_title">Send error report</string>
+</resources>

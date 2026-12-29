@@ -226,11 +226,17 @@ fun SubscriptionInfoCard(
     }
 }
 
-/** #10 / #12 card 2: «به‌روزرسانی»، «آزمایش تاخیر»، «منتخب‌ها» (toggle)، «آماده اتصال» (toggle). */
+/**
+ * My VPN 1.0.0 (#61): 4 separate text-only capsules «به‌روزرسانی» (blue), «آزمایش تاخیر» (purple),
+ * «منتخب‌ها» (orange, toggle), «آماده اتصال» (green, toggle). A capsule is coloured while its toggle is
+ * ON or while its action runs; otherwise it is white glass. Labels are always shown in full.
+ */
 @Composable
-fun HomeChipsCard(
+fun HomeChipsRow(
     favoritesActive: Boolean,
     readyActive: Boolean,
+    updating: Boolean,
+    testing: Boolean,
     onAction: (MainAction) -> Unit,
     onToggleFavorites: () -> Unit,
     onToggleReady: () -> Unit,
@@ -240,54 +246,53 @@ fun HomeChipsCard(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp)
-            .glass()
-            .padding(horizontal = 6.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        // 1.0.2 (#34): each chip gets room by the length of its label, so every label is shown in full
         val l1 = stringResource(R.string.myvpn_chip_update)
         val l2 = stringResource(R.string.myvpn_chip_ping)
         val l3 = stringResource(R.string.myvpn_chip_favorites)
         val l4 = stringResource(R.string.myvpn_chip_ready)
-        HomeChip(l1, R.drawable.ic_refresh_24dp, IconTint.Blue, false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
+        fun on(c: com.v2ray.ang.handler.MyVpn100.Chip) =
+            com.v2ray.ang.handler.MyVpn100.chipColored(c, updating, testing, favoritesActive, readyActive)
+        HomeCapsule(l1, ChipBlue, on(com.v2ray.ang.handler.MyVpn100.Chip.UPDATE), false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.UpdateSubscriptions)
         }
-        HomeChip(l2, R.drawable.ic_speed_24dp, IconTint.Cyan, false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
+        HomeCapsule(l2, ChipPurple, on(com.v2ray.ang.handler.MyVpn100.Chip.PING), false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.TestAllServers)
         }
-        HomeChip(l3, R.drawable.ic_star_24dp, IconTint.Amber, favoritesActive, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
+        HomeCapsule(l3, ChipOrange, on(com.v2ray.ang.handler.MyVpn100.Chip.FAVORITES), true, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleFavorites()
         }
-        HomeChip(l4, R.drawable.ic_mv_check, IconTint.Green, readyActive, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
+        HomeCapsule(l4, ChipGreen, on(com.v2ray.ang.handler.MyVpn100.Chip.READY), true, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleReady()
         }
     }
 }
 
+private val ChipBlue = listOf(Color(0xFF00AAFF), Color(0xFF3C6EFF))
+private val ChipPurple = listOf(Color(0xFFA05AFF), Color(0xFF6E3CE6))
+private val ChipOrange = listOf(Color(0xFFFFBE28), Color(0xFFFF821E))
+private val ChipGreen = listOf(Color(0xFF1EC878), Color(0xFF0A965A))
+
 @Composable
-private fun HomeChip(label: String, icon: Int, tint: List<Color>, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, toggle: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalMyVpnPalette.current
-    Row(
-        modifier
-            .heightIn(min = 40.dp)
-            .clip(CircleShape)
-            .background(if (active) Brush.horizontalGradient(tint) else Brush.horizontalGradient(listOf(p.sub.copy(alpha = 0.08f), p.sub.copy(alpha = 0.08f))))
-            .clickable(role = if (active) Role.Switch else Role.Button, onClick = onClick)
-            .padding(start = 3.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val shape = CircleShape
+    val base = modifier.heightIn(min = 44.dp)
+    val m = if (colored) {
+        base.shadow(6.dp, shape, ambientColor = tint.last(), spotColor = tint.last())
+            .clip(shape)
+            .background(Brush.horizontalGradient(tint))
+    } else {
+        base.glass(shape)
+    }
+    Box(
+        m.clickable(role = if (toggle) Role.Switch else Role.Button, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(if (active) Brush.verticalGradient(listOf(Color.White, Color.White)) else Brush.verticalGradient(tint)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(painterResource(icon), contentDescription = null, tint = if (active) tint.last() else Color.White, modifier = Modifier.size(15.dp))
-        }
-        Spacer(Modifier.width(4.dp))
-        FitText(label, if (active) Color.White else p.fg, maxSize = 13.5f, minSize = 8f, modifier = Modifier.weight(1f))
+        FitText(label, if (colored) Color.White else p.fg, maxSize = 14f, minSize = 8f)
     }
 }
 
@@ -507,23 +512,31 @@ fun MyVpnServerTile(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     menuOpen = true
                 }
-            ).padding(start = 8.dp, end = 6.dp, top = 7.dp, bottom = 5.dp)
+            ).height(TILE_HEIGHT).padding(start = 8.dp, end = 6.dp, top = 6.dp, bottom = 4.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // 1.0.0 (#55): fixed-height rows so every tile is the same height; the «بهترین» / «جدید» badge sits
+            // on the top row and is measured before the name, so it is never cut; long names shrink (and may
+            // use two small lines when there is no flag) instead of stretching the tile.
+            val cleanTitle = androidx.compose.runtime.remember(title) { com.v2ray.ang.handler.MyVpn100.tileTitle(title) }
+            Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (flag != null) {
-                    Text(flag, fontSize = 17.sp)
+                    Text(flag, fontSize = 17.sp, maxLines = 1, softWrap = false)
                     Spacer(Modifier.width(4.dp))
                 }
-                FitText(title, p.fg, maxSize = 14f, minSize = 9f, modifier = Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (showPing) MyVpnPingPill(delayMillis)
-                Spacer(Modifier.weight(1f))
+                FitText(
+                    cleanTitle, p.fg, maxSize = 14f, minSize = 7f,
+                    maxLines = com.v2ray.ang.handler.MyVpn100.tileTitleLines(cleanTitle, flag != null),
+                    modifier = Modifier.weight(1f)
+                )
                 when {
                     isNew -> TileBadge(stringResource(R.string.myvpn_new_badge), IconTint.Orange)
                     isBest -> TileBadge(stringResource(R.string.myvpn_best), IconTint.Orange)
                 }
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showPing) MyVpnPingPill(delayMillis)
+                Spacer(Modifier.weight(1f))
                 Box(
                     Modifier
                         .size(26.dp)
@@ -552,11 +565,13 @@ fun MyVpnServerTile(
     }
 }
 
+private val TILE_HEIGHT = 66.dp
+
 @Composable
 private fun TileBadge(text: String, tint: List<Color>) {
     Box(
         Modifier
-            .padding(end = 2.dp)
+            .padding(start = 3.dp)
             .clip(CircleShape)
             .background(Brush.horizontalGradient(tint))
             .padding(horizontal = 6.dp, vertical = 1.dp)
@@ -632,7 +647,7 @@ fun MyVpnConnectBar(
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 8.dp)
-            .glass(shape, elevation = 14.dp)
+            .frostedBar(shape)
             .shimmerSweep(shimmer)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -683,7 +698,8 @@ fun MyVpnConnectBar(
                             Text(flag, fontSize = 17.sp)
                             Spacer(Modifier.width(5.dp))
                         }
-                        Text(serverTitle, color = p.sub, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        // 1.0.0 (#51): the server name shrinks to fit instead of «آلمان…»
+                        FitText(serverTitle, p.sub, maxSize = 13f, minSize = 8f, bold = false, modifier = Modifier.weight(1f, fill = false))
                         Spacer(Modifier.width(6.dp))
                         if (isRunning) MyVpnPingPill(pingMillis, showUntested = false)
                     }
@@ -724,6 +740,25 @@ fun MyVpnConnectBar(
             )
         }
     }
+}
+
+/**
+ * My VPN 1.0.0 (#56): frosted / matte connection card: ~92% opaque fill (tiles behind it no longer show
+ * through), a soft milky top highlight, a soft glass edge and a gentle shadow; both themes.
+ * Note: Compose has no backdrop blur here, so the "strong blur" look comes from the near-opaque frosted fill.
+ */
+@Composable
+private fun Modifier.frostedBar(shape: androidx.compose.ui.graphics.Shape): Modifier {
+    val dark = LocalDarkTheme.current
+    val fill = if (dark) Color(0xFF1F1F4E).copy(alpha = 0.93f) else Color(0xFFF8FBFF).copy(alpha = 0.92f)
+    val highlight = if (dark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.75f)
+    val edge = if (dark) Color.White.copy(alpha = 0.16f) else Color.White
+    return this
+        .shadow(14.dp, shape, ambientColor = Color(0xFF2A4A8A).copy(alpha = 0.35f), spotColor = Color(0xFF2A4A8A).copy(alpha = 0.35f))
+        .clip(shape)
+        .background(fill)
+        .background(Brush.verticalGradient(listOf(highlight, Color.Transparent)))
+        .border(1.2.dp, Brush.verticalGradient(listOf(edge, edge.copy(alpha = if (dark) 0.06f else 0.55f))), shape)
 }
 
 private fun Modifier.onBounds(cb: (Rect) -> Unit): Modifier =

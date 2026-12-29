@@ -93,7 +93,8 @@ fun ReportsScreen(onBackClick: () -> Unit) {
                         copyReports(context, SubBrandText(EventLog.export(shown)))
                     }
                     HeaderIconSquare(R.drawable.ic_share_24dp, com.v2ray.ang.ui.mobile.compose.IconTint.Purple, stringResource(R.string.myvpn_share)) {
-                        shareReports(context, SubBrandText(EventLog.export(shown)))
+                        // My VPN 1.0.0 (#59): copy the report, then open the channel's Direct Messages in Telegram
+                        sendToSupport(context, SubBrandText(EventLog.export(shown)))
                     }
                     HeaderIconSquare(R.drawable.ic_delete_24dp, com.v2ray.ang.ui.mobile.compose.IconTint.Red, stringResource(R.string.myvpn_clear)) {
                         confirmClear = true
@@ -118,11 +119,15 @@ fun ReportsScreen(onBackClick: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    com.v2ray.ang.ui.mobile.compose.SegmentChip(stringResource(R.string.myvpn_reports_all), !errorsOnly, { errorsOnly = false }, Modifier.weight(1f))
-                    com.v2ray.ang.ui.mobile.compose.SegmentChip(stringResource(R.string.myvpn_reports_errors), errorsOnly, { errorsOnly = true }, Modifier.weight(1f))
+                    // My VPN 1.0.0 (#58): full Persian labels («گزارش فنی سیستم»), room by label length, shrink instead of «…»
+                    val lAll = stringResource(R.string.myvpn_reports_all)
+                    val lErr = stringResource(R.string.myvpn_reports_errors)
+                    val lSys = stringResource(R.string.myvpn_reports_system)
+                    com.v2ray.ang.ui.mobile.compose.SegmentChip(lAll, !errorsOnly, { errorsOnly = false }, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(lAll)))
+                    com.v2ray.ang.ui.mobile.compose.SegmentChip(lErr, errorsOnly, { errorsOnly = true }, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(lErr)))
                     com.v2ray.ang.ui.mobile.compose.SegmentChip(
-                        stringResource(R.string.myvpn_reports_logcat), false,
-                        { context.startActivity(Intent(context, LogcatActivity::class.java)) }, Modifier.weight(1.25f)
+                        lSys, false,
+                        { context.startActivity(Intent(context, LogcatActivity::class.java)) }, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(lSys))
                     )
                 }
             }
@@ -228,11 +233,21 @@ private fun copyReports(context: Context, text: String) {
     Toast.makeText(context, R.string.myvpn_reports_copied, Toast.LENGTH_SHORT).show()
 }
 
-private fun shareReports(context: Context, text: String) {
-    if (text.isBlank()) return
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    runCatching { context.startActivity(Intent.createChooser(intent, null)) }
+/**
+ * My VPN 1.0.0 (#59): Telegram cannot pre-fill a message, so the report goes to the clipboard and the
+ * channel's Direct Messages (https://t.me/AIAppStudio?direct) open; the user pastes and sends.
+ * Telegram opens the t.me link when installed, otherwise the browser does.
+ */
+private fun sendToSupport(context: Context, text: String) {
+    val report = com.v2ray.ang.handler.MyVpn100.supportReport(
+        com.v2ray.ang.BuildConfig.VERSION_NAME, com.v2ray.ang.BuildConfig.VERSION_CODE, android.os.Build.VERSION.RELEASE, text
+    )
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    cm?.setPrimaryClip(ClipData.newPlainText("My VPN", report))
+    Toast.makeText(context, R.string.myvpn_report_sent_hint, Toast.LENGTH_LONG).show()
+    val uri = android.net.Uri.parse(com.v2ray.ang.handler.MyVpn100.SUPPORT_DIRECT_URL)
+    val view = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val telegram = Intent(view).setPackage("org.telegram.messenger")
+    val ok = runCatching { context.startActivity(telegram) }.isSuccess || runCatching { context.startActivity(view) }.isSuccess
+    if (!ok) Toast.makeText(context, com.v2ray.ang.handler.MyVpn100.SUPPORT_DIRECT_URL, Toast.LENGTH_LONG).show()
 }

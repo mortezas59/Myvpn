@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -167,6 +168,7 @@ fun GroupPagerPage(
     favoritesOnly: Boolean = false,
     readyOnly: Boolean = false,
     header: (@Composable () -> Unit)? = null,
+    onShowAll: () -> Unit = {},
 ) {
     val groupStateFlow = remember(groupId) {
         mainViewModel.serverGroupState(groupId)
@@ -186,6 +188,8 @@ fun GroupPagerPage(
         com.v2ray.ang.handler.ServerName.fastest(groupState.rows, { it.testDelayMillis }, { it.guid })
     }
     val canReorder = groupState.canReorder(groupId, searchQuery) && !favoritesOnly && !readyOnly
+    // 1.0.0 (#50): the filters hid every server -> say so, with «نمایش همه» (turns both filters off)
+    val filterEmpty = com.v2ray.ang.handler.MyVpn100.showFilterEmptyState(groupState.rows.size, rows.size, favoritesOnly, readyOnly)
     val groupLocateTarget = locateTarget?.takeIf { it.groupId == groupId }
     val actions = remember(
         onSelectServer,
@@ -210,6 +214,7 @@ fun GroupPagerPage(
         bestGuid = bestGuid,
         newGuids = newGuids,
         header = header,
+        emptyState = if (filterEmpty) ({ FilterEmptyState(onShowAll) }) else null,
         selectedGuid = selectedGuid,
         locateTarget = groupLocateTarget,
         canReorder = canReorder,
@@ -238,6 +243,7 @@ private fun ServerListPage(
     bestGuid: String?,
     newGuids: Set<String>,
     header: (@Composable () -> Unit)?,
+    emptyState: (@Composable () -> Unit)? = null,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
     canReorder: Boolean,
@@ -274,6 +280,9 @@ private fun ServerListPage(
         ) {
             if (header != null) {
                 item(key = "myvpn-header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { header() }
+            }
+            if (emptyState != null) {
+                item(key = "myvpn-filter-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { emptyState() }
             }
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 val content: @Composable () -> Unit = {
@@ -319,6 +328,9 @@ private fun ServerListPage(
         ) {
             if (header != null) {
                 item(key = "myvpn-header") { header() }
+            }
+            if (emptyState != null) {
+                item(key = "myvpn-filter-empty") { emptyState() }
             }
             itemsIndexed(items = rows, key = { _, item -> item.guid }) { _, row ->
                 if (canReorder && reorderableState != null) {
@@ -536,5 +548,31 @@ internal suspend fun PagerState.navigateToPageOptimized(
         animateScrollToPage(target)
     } else {
         scrollToPage(target)
+    }
+}
+
+
+/** My VPN 1.0.0 (#50): «با فیلترهای فعلی سروری نیست» + «نمایش همه», centred in the server area. */
+@Composable
+private fun FilterEmptyState(onShowAll: () -> Unit) {
+    val p = com.v2ray.ang.ui.mobile.compose.LocalMyVpnPalette.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 300.dp)
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+    ) {
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(com.v2ray.ang.R.string.myvpn_filter_empty),
+            color = p.fg, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+        com.v2ray.ang.ui.mobile.compose.PrimaryButton(
+            androidx.compose.ui.res.stringResource(com.v2ray.ang.R.string.myvpn_filter_show_all),
+            onClick = onShowAll
+        )
     }
 }
