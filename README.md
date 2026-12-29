@@ -23,9 +23,10 @@ My VPN با اشتراک‌های آماده نصب می‌شود؛ نیازی �
 ## 📸 پیش‌نمایش
 
 <p align="center">
-  <img src="docs/home_dark.png" width="30%" alt="صفحه اصلی تیره">
-  <img src="docs/home_light.png" width="30%" alt="صفحه اصلی روشن">
-  <img src="docs/drawer.png" width="30%" alt="منوی کناری">
+  <img src="docs/home_dark.png" width="23%" alt="صفحه اصلی تیره">
+  <img src="docs/home_light.png" width="23%" alt="صفحه اصلی روشن">
+  <img src="docs/drawer.png" width="23%" alt="منوی کناری">
+  <img src="docs/about.png" width="23%" alt="درباره برنامه">
 </p>
 
 ## ✨ ویژگی‌ها
