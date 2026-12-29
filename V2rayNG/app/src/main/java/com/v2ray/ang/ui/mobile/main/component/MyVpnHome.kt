@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -247,8 +248,9 @@ fun HomeChipsRow(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = if (onCard) 0.dp else 12.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+            .padding(horizontal = if (onCard) 0.dp else 12.dp, vertical = if (onCard) 0.dp else 5.dp),
+        // 1.0.0 / 806 (#73): on the card the 4 capsules are equal, 5 dp apart (mockup: gap 12 px of 1080)
+        horizontalArrangement = Arrangement.spacedBy(if (onCard) 5.dp else 7.dp)
     ) {
         val l1 = stringResource(R.string.myvpn_chip_update)
         val l2 = stringResource(R.string.myvpn_chip_ping)
@@ -256,16 +258,16 @@ fun HomeChipsRow(
         val l4 = stringResource(R.string.myvpn_chip_ready)
         fun on(c: com.v2ray.ang.handler.MyVpn100.Chip) =
             com.v2ray.ang.handler.MyVpn100.chipColored(c, updating, testing, favoritesActive, readyActive)
-        HomeCapsule(l1, ChipBlue, on(com.v2ray.ang.handler.MyVpn100.Chip.UPDATE), false, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
+        HomeCapsule(l1, ChipBlue, on(com.v2ray.ang.handler.MyVpn100.Chip.UPDATE), false, onCard, Modifier.weight(if (onCard) 1f else com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.UpdateSubscriptions)
         }
-        HomeCapsule(l2, ChipPurple, on(com.v2ray.ang.handler.MyVpn100.Chip.PING), false, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
+        HomeCapsule(l2, ChipPurple, on(com.v2ray.ang.handler.MyVpn100.Chip.PING), false, onCard, Modifier.weight(if (onCard) 1f else com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.TestAllServers)
         }
-        HomeCapsule(l3, ChipOrange, on(com.v2ray.ang.handler.MyVpn100.Chip.FAVORITES), true, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
+        HomeCapsule(l3, ChipOrange, on(com.v2ray.ang.handler.MyVpn100.Chip.FAVORITES), true, onCard, Modifier.weight(if (onCard) 1f else com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleFavorites()
         }
-        HomeCapsule(l4, ChipGreen, on(com.v2ray.ang.handler.MyVpn100.Chip.READY), true, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
+        HomeCapsule(l4, ChipGreen, on(com.v2ray.ang.handler.MyVpn100.Chip.READY), true, onCard, Modifier.weight(if (onCard) 1f else com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleReady()
         }
     }
@@ -280,12 +282,13 @@ private val ChipGreen = listOf(Color(0xFF1EC878), Color(0xFF0A965A))
 private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, toggle: Boolean, onCard: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalMyVpnPalette.current
     val shape = CircleShape
-    val base = modifier.heightIn(min = 44.dp)
+    // 1.0.0 / 806 (#73): capsules on the card are exactly 34 dp high (mockup 90 px of 1080)
+    val base = if (onCard) modifier.height(34.dp) else modifier.heightIn(min = 44.dp)
     // 1.0.0 (#71): on the coloured subscription card: OFF = translucent white + white outline,
     // ON / running = solid white with the capsule's own colour as text
     val m = if (onCard) {
         if (colored) base.shadow(4.dp, shape).clip(shape).background(Color.White)
-        else base.clip(shape).background(Color.White.copy(alpha = 0.16f)).border(1.dp, Color.White.copy(alpha = 0.7f), shape)
+        else base.clip(shape).background(Color.White.copy(alpha = 0.18f)).border(0.8.dp, Color.White.copy(alpha = 0.55f), shape)
     } else if (colored) {
         base.shadow(6.dp, shape, ambientColor = tint.last(), spotColor = tint.last())
             .clip(shape)
@@ -295,7 +298,7 @@ private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, togg
     }
     Box(
         m.clickable(role = if (toggle) Role.Switch else Role.Button, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = if (onCard) 5.dp else 6.dp, vertical = if (onCard) 0.dp else 6.dp),
         contentAlignment = Alignment.Center
     ) {
         val textColor = when {
@@ -304,12 +307,14 @@ private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, togg
             colored -> Color.White
             else -> p.fg
         }
-        FitText(label, textColor, maxSize = 14f, minSize = 8f)
+        // 1.0.0 / 806 (#73): card capsule label 11.5 sp (mockup 30 px)
+        FitText(label, textColor, maxSize = if (onCard) 11.5f else 14f, minSize = 8f)
     }
 }
 
 /** 1.0.0 (#71): card colours: the built-in gems keep their own, other subscriptions take a fixed palette by order. */
-private val CardDiamond = listOf(Color(0xFF00B4FF), Color(0xFF2D7BFF), Color(0xFF4A50F0))
+// 1.0.0 / 806 (#73): mockup gradient cyan (0,190,255) -> blue/violet (70,80,240), left -> right
+private val CardDiamond = listOf(Color(0xFF00BEFF), Color(0xFF4650F0))
 private val CardRuby = listOf(Color(0xFFFF5A78), Color(0xFFE8304F), Color(0xFFB81D4A))
 private val CardPalette = listOf(
     listOf(Color(0xFFB46BFF), Color(0xFF7C4DFF), Color(0xFF5B3CE0)),
@@ -342,50 +347,75 @@ fun SubscriptionHeroCard(
     modifier: Modifier = Modifier,
     capsules: @Composable () -> Unit,
 ) {
+    // 1.0.0 / 806 (#73): geometry of the approved mockup home_next_v1.png (1080 px wide = 411 dp, 1 px = 0.38 dp):
+    // card 190 dp high (500 px), same side edges as the tabs bar, corner 21 dp (56 px), side padding 15 dp (40 px);
+    // header 10 + 54 dp, stats 46 dp high at 76 dp (530-650 px), capsules 34 dp high at 137 dp (690-780 px),
+    // bottom padding 19 dp (50 px). Gradient left -> right with a soft white ellipse highlight at the gem's corner.
     val dark = LocalDarkTheme.current
     val colors = subCardColors(gem, order)
-    val shape = RoundedCornerShape(30.dp)
+    val shape = RoundedCornerShape(21.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            // grid padding 7 dp + header column 3 dp + 2 dp = 12 dp = the tabs bar's side edges
+            .padding(horizontal = 2.dp, vertical = 6.dp)
             .shadow(10.dp, shape, ambientColor = colors[1], spotColor = colors[1])
             .clip(shape)
-            .background(Brush.linearGradient(colors))
+            .background(Brush.horizontalGradient(colors))
             .drawBehind {
                 if (dark) drawRect(Color.Black.copy(alpha = 0.16f))
                 val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-                drawCircle(
-                    Color.White.copy(alpha = if (dark) 0.08f else 0.13f),
-                    radius = size.width * 0.55f,
-                    center = Offset(if (rtl) size.width * 0.98f else size.width * 0.02f, -size.height * 0.12f)
+                // mockup ellipse [x1-520, y0-260, x1+200, y0+200] on a 1000 x 500 card
+                val rx = size.width * 0.36f
+                val ry = size.height * 0.46f
+                val cx = if (rtl) size.width * 0.84f else size.width * 0.16f
+                val cy = -size.height * 0.06f
+                drawOval(
+                    Color.White.copy(alpha = if (dark) 0.11f else 0.18f),
+                    topLeft = Offset(cx - rx, cy - ry),
+                    size = Size(rx * 2f, ry * 2f)
                 )
             }
-            .padding(horizontal = 16.dp, vertical = 16.dp)
+            .height(190.dp)
+            .padding(start = 15.dp, end = 15.dp, top = 10.dp, bottom = 19.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (gem != null) {
-                GemIcon(gem, 60.dp)
-            } else {
-                Box(
-                    Modifier.size(60.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
-                        .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(painterResource(R.drawable.ic_subscriptions_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+        Row(Modifier.fillMaxWidth().height(54.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(47.dp)
+                    .drawBehind {
+                        // soft white glow behind the gem
+                        drawCircle(
+                            Brush.radialGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent)),
+                            radius = size.minDimension * 0.75f
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                if (gem != null) {
+                    GemIcon(gem, 47.dp)
+                } else {
+                    Box(
+                        Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
+                            .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_subscriptions_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
-                FitText(title, Color.White, maxSize = 26f, minSize = 12f)
+                FitText(title, Color.White, maxSize = 22f, minSize = 12f)
                 Text(
                     stringResource(R.string.myvpn_card_updated, if (showUpdated) ageText(lastUpdated) else "—"),
-                    color = Color.White.copy(alpha = 0.88f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    color = Color(0xFFE1F0FF), fontFamily = VazirFontFamily, fontWeight = FontWeight.Medium,
+                    fontSize = 11.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().height(46.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CardStat(ServerName.faDigits(stats.total.toString()), stringResource(R.string.myvpn_card_servers), Modifier.weight(1f))
             CardStat(ServerName.faDigits(stats.ready.toString()), stringResource(R.string.myvpn_card_ready), Modifier.weight(1f))
             CardStat(
@@ -393,28 +423,30 @@ fun SubscriptionHeroCard(
                 stringResource(R.string.myvpn_card_best), Modifier.weight(1f)
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(15.dp))
         capsules()
     }
 }
 
 @Composable
 private fun CardStat(value: String, label: String, modifier: Modifier) {
-    val shape = RoundedCornerShape(18.dp)
+    // 1.0.0 / 806 (#73): 46 dp high (120 px), corner 11 dp (30 px), number 17 sp (44 px), label 10 sp (26 px)
+    val shape = RoundedCornerShape(11.dp)
     Column(
         modifier
+            .fillMaxHeight()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.16f))
-            .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
-            .padding(horizontal = 6.dp, vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(Color.White.copy(alpha = 0.22f))
+            .border(0.8.dp, Color.White.copy(alpha = 0.43f), shape)
+            .padding(horizontal = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        FitText(value, Color.White, maxSize = 21f, minSize = 10f)
-        FitText(label, Color.White.copy(alpha = 0.9f), maxSize = 13f, minSize = 8f, bold = false)
+        FitText(value, Color.White, maxSize = 17f, minSize = 9f)
+        FitText(label, Color(0xFFE6F2FF), maxSize = 10f, minSize = 7f, bold = false)
     }
 }
 
-/** #11g / #12 card 3: server search (country in Persian/English, protocol, remark). */
 @Composable
 fun HomeSearchCard(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val p = LocalMyVpnPalette.current
