@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.0 (versionCode 805, changes #67-#72) -->
+<resources>
+    <string name="myvpn_drawer_slogan">Connected to the world, free from borders</string>
+    <string name="myvpn_card_updated">Updated: %1$s</string>
+    <string name="myvpn_card_servers">servers</string>
+    <string name="myvpn_card_ready">ready</string>
+    <string name="myvpn_card_best">best ping</string>
+</resources>

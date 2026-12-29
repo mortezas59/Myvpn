@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.0 (#72): widget colours when the phone is in dark mode (light text on a dark card). -->
+<resources>
+    <color name="myvpn_widget_title">#FF7CC8FF</color>
+    <color name="myvpn_widget_status_on">#FF4ADE80</color>
+    <color name="myvpn_widget_status_off">#FFCBD5E1</color>
+    <color name="myvpn_widget_detail">#FFB4C0D2</color>
+    <color name="myvpn_widget_sep">#FF7D8BA1</color>
+</resources>

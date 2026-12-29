@@ -241,12 +241,13 @@ fun HomeChipsRow(
     onToggleFavorites: () -> Unit,
     onToggleReady: () -> Unit,
     modifier: Modifier = Modifier,
+    onCard: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .padding(horizontal = if (onCard) 0.dp else 12.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         val l1 = stringResource(R.string.myvpn_chip_update)
@@ -255,16 +256,16 @@ fun HomeChipsRow(
         val l4 = stringResource(R.string.myvpn_chip_ready)
         fun on(c: com.v2ray.ang.handler.MyVpn100.Chip) =
             com.v2ray.ang.handler.MyVpn100.chipColored(c, updating, testing, favoritesActive, readyActive)
-        HomeCapsule(l1, ChipBlue, on(com.v2ray.ang.handler.MyVpn100.Chip.UPDATE), false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
+        HomeCapsule(l1, ChipBlue, on(com.v2ray.ang.handler.MyVpn100.Chip.UPDATE), false, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.UpdateSubscriptions)
         }
-        HomeCapsule(l2, ChipPurple, on(com.v2ray.ang.handler.MyVpn100.Chip.PING), false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
+        HomeCapsule(l2, ChipPurple, on(com.v2ray.ang.handler.MyVpn100.Chip.PING), false, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.TestAllServers)
         }
-        HomeCapsule(l3, ChipOrange, on(com.v2ray.ang.handler.MyVpn100.Chip.FAVORITES), true, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
+        HomeCapsule(l3, ChipOrange, on(com.v2ray.ang.handler.MyVpn100.Chip.FAVORITES), true, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleFavorites()
         }
-        HomeCapsule(l4, ChipGreen, on(com.v2ray.ang.handler.MyVpn100.Chip.READY), true, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
+        HomeCapsule(l4, ChipGreen, on(com.v2ray.ang.handler.MyVpn100.Chip.READY), true, onCard, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleReady()
         }
     }
@@ -276,11 +277,16 @@ private val ChipOrange = listOf(Color(0xFFFFBE28), Color(0xFFFF821E))
 private val ChipGreen = listOf(Color(0xFF1EC878), Color(0xFF0A965A))
 
 @Composable
-private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, toggle: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, toggle: Boolean, onCard: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalMyVpnPalette.current
     val shape = CircleShape
     val base = modifier.heightIn(min = 44.dp)
-    val m = if (colored) {
+    // 1.0.0 (#71): on the coloured subscription card: OFF = translucent white + white outline,
+    // ON / running = solid white with the capsule's own colour as text
+    val m = if (onCard) {
+        if (colored) base.shadow(4.dp, shape).clip(shape).background(Color.White)
+        else base.clip(shape).background(Color.White.copy(alpha = 0.16f)).border(1.dp, Color.White.copy(alpha = 0.7f), shape)
+    } else if (colored) {
         base.shadow(6.dp, shape, ambientColor = tint.last(), spotColor = tint.last())
             .clip(shape)
             .background(Brush.horizontalGradient(tint))
@@ -292,7 +298,119 @@ private fun HomeCapsule(label: String, tint: List<Color>, colored: Boolean, togg
             .padding(horizontal = 6.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        FitText(label, if (colored) Color.White else p.fg, maxSize = 14f, minSize = 8f)
+        val textColor = when {
+            onCard && colored -> tint.last()
+            onCard -> Color.White
+            colored -> Color.White
+            else -> p.fg
+        }
+        FitText(label, textColor, maxSize = 14f, minSize = 8f)
+    }
+}
+
+/** 1.0.0 (#71): card colours: the built-in gems keep their own, other subscriptions take a fixed palette by order. */
+private val CardDiamond = listOf(Color(0xFF00B4FF), Color(0xFF2D7BFF), Color(0xFF4A50F0))
+private val CardRuby = listOf(Color(0xFFFF5A78), Color(0xFFE8304F), Color(0xFFB81D4A))
+private val CardPalette = listOf(
+    listOf(Color(0xFFB46BFF), Color(0xFF7C4DFF), Color(0xFF5B3CE0)),
+    listOf(Color(0xFF2BD9C5), Color(0xFF14A6A0), Color(0xFF0E7C8C)),
+    listOf(Color(0xFFFFB347), Color(0xFFFF7E3A), Color(0xFFF0532E)),
+    listOf(Color(0xFFFF7BC5), Color(0xFFE8509C), Color(0xFFB8327E)),
+    listOf(Color(0xFF6C8CFF), Color(0xFF4F5BEA), Color(0xFF3A3AB8)),
+    listOf(Color(0xFF3EDC8E), Color(0xFF16B36E), Color(0xFF0B8A5A)),
+)
+
+internal fun subCardColors(gem: SubBrand.Gem?, order: Int): List<Color> = when (gem) {
+    SubBrand.Gem.DIAMOND -> CardDiamond
+    SubBrand.Gem.RUBY -> CardRuby
+    null -> CardPalette[com.v2ray.ang.handler.SubCardStats.paletteIndex(order, CardPalette.size)]
+}
+
+/**
+ * My VPN 1.0.0 (#71): the selected subscription's card, filled with its own gradient: big gem icon, its own
+ * name (shrinks to fit) + «به‌روزرسانی: …», three glass mini-stats (servers / ready / best ping) and the
+ * four capsules inside the bottom of the card.
+ */
+@Composable
+fun SubscriptionHeroCard(
+    title: String,
+    gem: SubBrand.Gem?,
+    order: Int,
+    stats: com.v2ray.ang.handler.SubCardStats.Stats,
+    lastUpdated: Long,
+    showUpdated: Boolean,
+    modifier: Modifier = Modifier,
+    capsules: @Composable () -> Unit,
+) {
+    val dark = LocalDarkTheme.current
+    val colors = subCardColors(gem, order)
+    val shape = RoundedCornerShape(30.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .shadow(10.dp, shape, ambientColor = colors[1], spotColor = colors[1])
+            .clip(shape)
+            .background(Brush.linearGradient(colors))
+            .drawBehind {
+                if (dark) drawRect(Color.Black.copy(alpha = 0.16f))
+                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                drawCircle(
+                    Color.White.copy(alpha = if (dark) 0.08f else 0.13f),
+                    radius = size.width * 0.55f,
+                    center = Offset(if (rtl) size.width * 0.98f else size.width * 0.02f, -size.height * 0.12f)
+                )
+            }
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (gem != null) {
+                GemIcon(gem, 60.dp)
+            } else {
+                Box(
+                    Modifier.size(60.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))
+                        .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(painterResource(R.drawable.ic_subscriptions_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                FitText(title, Color.White, maxSize = 26f, minSize = 12f)
+                Text(
+                    stringResource(R.string.myvpn_card_updated, if (showUpdated) ageText(lastUpdated) else "—"),
+                    color = Color.White.copy(alpha = 0.88f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CardStat(ServerName.faDigits(stats.total.toString()), stringResource(R.string.myvpn_card_servers), Modifier.weight(1f))
+            CardStat(ServerName.faDigits(stats.ready.toString()), stringResource(R.string.myvpn_card_ready), Modifier.weight(1f))
+            CardStat(
+                stats.bestMs?.let { ServerName.faDigits(it.toString()) + " ms" } ?: "—",
+                stringResource(R.string.myvpn_card_best), Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        capsules()
+    }
+}
+
+@Composable
+private fun CardStat(value: String, label: String, modifier: Modifier) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.16f))
+            .border(1.dp, Color.White.copy(alpha = 0.45f), shape)
+            .padding(horizontal = 6.dp, vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FitText(value, Color.White, maxSize = 21f, minSize = 10f)
+        FitText(label, Color.White.copy(alpha = 0.9f), maxSize = 13f, minSize = 8f, bold = false)
     }
 }
 

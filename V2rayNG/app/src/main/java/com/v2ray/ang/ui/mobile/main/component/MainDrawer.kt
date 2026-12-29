@@ -171,8 +171,9 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     )
                     Spacer(Modifier.height(6.dp))
                     MyVpnWordmark(fontSize = 28.sp, showIcon = false)
-                    Spacer(Modifier.height(10.dp))
-                    if (status != null) DrawerStatusCapsule(status)
+                    // 1.0.0 (#67): status capsule removed; (#68) slogan with thin blue lines on both sides
+                    Spacer(Modifier.height(8.dp))
+                    DrawerSlogan()
                 }
                 GlassGroup(stringResource(R.string.myvpn_drawer_main), Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp)) {
                     DrawerRows(myVpnPrimaryDrawerItems, onNavigate)
@@ -200,34 +201,35 @@ private fun DrawerRows(items: List<MainDestination>, onNavigate: (MainDestinatio
     }
 }
 
+/** My VPN 1.0.0 (#68): «وصل به دنیا، رها از مرز», soft secondary colour, short blue gradient lines either side
+ * (symmetric gradient, so it looks the same in RTL and LTR). */
 @Composable
-private fun DrawerStatusCapsule(status: DrawerStatus) {
+private fun DrawerSlogan() {
     val p = LocalMyVpnPalette.current
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(status.connected) {
-        while (status.connected) {
-            now = System.currentTimeMillis()
-            delay(1000)
-        }
-    }
-    val color = if (status.connected) p.good else p.sub
-    val text = if (status.connected) {
-        listOfNotNull(
-            stringResource(R.string.myvpn_drawer_connected),
-            status.label,
-            if (status.connectedSince > 0) ServerName.timer(now - status.connectedSince) else null
-        ).joinToString("  •  ")
-    } else stringResource(R.string.myvpn_drawer_disconnected)
+    val blue = Color(0xFF3C8CFF)
     Row(
-        Modifier
-            .padding(horizontal = 18.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 16.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-        Spacer(Modifier.width(8.dp))
-        Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(
+            Modifier.width(34.dp).height(1.5.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(blue.copy(alpha = 0.45f), blue, blue.copy(alpha = 0.45f))))
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            stringResource(R.string.myvpn_drawer_slogan),
+            color = p.sub,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.width(34.dp).height(1.5.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(blue.copy(alpha = 0.45f), blue, blue.copy(alpha = 0.45f))))
+        )
     }
 }

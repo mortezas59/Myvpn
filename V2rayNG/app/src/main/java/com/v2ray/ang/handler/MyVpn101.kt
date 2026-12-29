@@ -276,6 +276,10 @@ object ServerName {
         return if (number != null) "$country ${faDigits(number)}" else country
     }
 
+    /** Pure (#70): the server number in the remarks ("@chan 12" -> "12"), or null. */
+    fun numberIn(remarks: String): String? =
+        NUMBER.find(ServerFlag.stripFlags(remarks).ifBlank { remarks })?.groupValues?.get(1)
+
     /** Text the search box matches: original remarks + the Persian country name + protocol. */
     fun searchText(remarks: String, protocol: String): String =
         listOfNotNull(remarks, countryFa(countryCode(remarks)), countryCode(remarks), protocol).joinToString(" ")

@@ -156,7 +156,10 @@ fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier) {
 
 /** App icon + "MY VPN" wordmark in Montserrat ExtraBold with the blue gradient. */
 @Composable
-fun MyVpnWordmark(iconSize: Dp = 34.dp, fontSize: TextUnit = 24.sp, modifier: Modifier = Modifier, showIcon: Boolean = true) {
+fun MyVpnWordmark(iconSize: Dp = 34.dp, fontSize: TextUnit = 24.sp, modifier: Modifier = Modifier, showIcon: Boolean = true, brightInDark: Boolean = false) {
+    // 1.0.0 (#69): the home header asks for a lighter cyan -> blue in the dark theme (readable on dark)
+    val colors = if (brightInDark && LocalDarkTheme.current) listOf(Color(0xFF7CF0FF), Color(0xFF6FA8FF))
+    else listOf(Color(0xFF00AAFF), Color(0xFF143CBE))
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (showIcon) Image(
             painter = painterResource(R.mipmap.ic_launcher),
@@ -169,7 +172,7 @@ fun MyVpnWordmark(iconSize: Dp = 34.dp, fontSize: TextUnit = 24.sp, modifier: Mo
         Text(
             "MY VPN",
             style = TextStyle(
-                brush = Brush.horizontalGradient(listOf(Color(0xFF00AAFF), Color(0xFF143CBE))),
+                brush = Brush.horizontalGradient(colors),
                 fontFamily = WordmarkFontFamily,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = fontSize,

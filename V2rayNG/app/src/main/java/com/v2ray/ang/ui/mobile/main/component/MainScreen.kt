@@ -337,6 +337,7 @@ fun MainScreen(
                                 header = {
                                     HomeHeader(
                                         group = group,
+                                        order = page,
                                         mainViewModel = mainViewModel,
                                         favoritesOnly = favoritesOnly,
                                         readyOnly = readyOnly,
@@ -360,7 +361,12 @@ fun MainScreen(
                     if (tested != null && tested > 0L) tested
                     else selectedGuid?.let { com.v2ray.ang.handler.MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis } ?: 0L
                 }
-                val serverFlag = remember(selectedProfile) { com.v2ray.ang.handler.ServerFlag.flagOf(selectedProfile?.remarks) }
+                // 1.0.0 (#70): the list's address-based name (and flag) for servers without a country in remarks
+                val geoNames by com.v2ray.ang.handler.ServerGeo.names.collectAsStateWithLifecycle()
+                val selectedNamed = selectedGuid?.let { geoNames[it] }?.takeIf { it.remarks == selectedProfile?.remarks }
+                val serverFlag = remember(selectedProfile, selectedNamed) {
+                    if (selectedNamed != null) selectedNamed.flag else com.v2ray.ang.handler.ServerFlag.flagOf(selectedProfile?.remarks)
+                }
                 Column(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -375,7 +381,7 @@ fun MainScreen(
                         connecting = uiState.connecting,
                         smartPhase = uiState.smartPhase,
                         progressText = (uiState.status as? com.v2ray.ang.ui.mobile.main.MainStatus.TestProgress)?.let { displayText },
-                        serverTitle = selectedProfile?.let { com.v2ray.ang.handler.ServerName.display(it.remarks) },
+                        serverTitle = selectedNamed?.title ?: selectedProfile?.let { com.v2ray.ang.handler.ServerName.display(it.remarks) },
                         hasSelection = !selectedGuid.isNullOrEmpty(),
                         pingMillis = selectedPing,
                         flag = uiState.connectedFlag ?: serverFlag,
@@ -427,11 +433,13 @@ private const val KEY_CONNECTED_SINCE = "myvpn_connected_since"
 /**
  * Scrolling header of every subscription page.
  * 1.0.0 (#53): 4 capsules (moved up) -> subscription card «الماس • ۱۵۲۳ سرور • به‌روزرسانی: …» -> tiles.
+ * 1.0.0 / 805 (#71): the capsules now sit inside the bottom of a coloured subscription card with 3 mini-stats.
  * «اتصال‌های اخیر», «سرورها» and «سریع‌ترین‌ها اول» are gone.
  */
 @Composable
 private fun HomeHeader(
     group: com.v2ray.ang.dto.GroupMapItem,
+    order: Int,
     mainViewModel: MainViewModel,
     favoritesOnly: Boolean,
     readyOnly: Boolean,
@@ -447,22 +455,27 @@ private fun HomeHeader(
         val url = if (group.id.isEmpty()) null else com.v2ray.ang.handler.MmkvManager.decodeSubscription(group.id)?.url
         com.v2ray.ang.handler.SubBrand.gemOf(url, group.remarks)
     }
+    // 1.0.0 (#71): one coloured card for the selected subscription with the 4 capsules inside its bottom
+    val stats = remember(servers) { com.v2ray.ang.handler.SubCardStats.of(servers.map { it.testDelayMillis }) }
     Column(Modifier.padding(horizontal = 3.dp).padding(bottom = 4.dp)) {
-        HomeChipsRow(
-            favoritesActive = favoritesOnly,
-            readyActive = readyOnly,
-            updating = updating,
-            testing = testing,
-            onAction = onAction,
-            onToggleFavorites = onToggleFavorites,
-            onToggleReady = onToggleReady,
-        )
-        SubscriptionInfoCard(
+        SubscriptionHeroCard(
             title = group.remarks,
             gem = gem,
-            serverCount = servers.size,
+            order = order,
+            stats = stats,
             lastUpdated = group.lastUpdated,
             showUpdated = group.id.isNotEmpty(),
-        )
+        ) {
+            HomeChipsRow(
+                favoritesActive = favoritesOnly,
+                readyActive = readyOnly,
+                updating = updating,
+                testing = testing,
+                onAction = onAction,
+                onToggleFavorites = onToggleFavorites,
+                onToggleReady = onToggleReady,
+                onCard = true,
+            )
+        }
     }
 }

@@ -38,7 +38,10 @@ class QSTileService : TileService() {
         } else if (state == Tile.STATE_ACTIVE) {
             qsTile?.state = Tile.STATE_ACTIVE
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                qsTile?.subtitle = com.v2ray.ang.handler.ServerName.display(CoreServiceManager.getRunningServerName())
+                // 1.0.0 (#70): the list's address-based name while it matches the running server's remarks
+                qsTile?.subtitle = com.v2ray.ang.handler.ServerGeo.titleFor(
+                    com.v2ray.ang.handler.MmkvManager.getSelectServer(), CoreServiceManager.getRunningServerName()
+                )
             }
         }
 

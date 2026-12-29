@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -14,6 +15,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.ServerGeo
 import com.v2ray.ang.handler.ServerName
 import com.v2ray.ang.handler.WidgetState
 import com.v2ray.ang.ui.mobile.main.MainActivity
@@ -55,13 +57,21 @@ class WidgetProvider : AppWidgetProvider() {
         )
 
         val title = try {
-            MmkvManager.getSelectServer()?.let { MmkvManager.decodeServerConfig(it) }?.let { ServerName.display(it.remarks) }
+            // 1.0.0 (#70): same address-based name as the server list when the remarks have no country
+            MmkvManager.getSelectServer()?.let { guid -> MmkvManager.decodeServerConfig(guid)?.let { ServerGeo.titleFor(guid, it.remarks) } }
         } catch (_: Exception) {
             null
         }
         val state = WidgetState.of(isRunning, title)
         views.setTextViewText(R.id.widget_status, if (state.connected) context.getString(R.string.myvpn_widget_on) else context.getString(R.string.myvpn_widget_off))
-        views.setTextColor(R.id.widget_status, if (state.connected) 0xFF16A34A.toInt() else 0xFF64748B.toInt())
+        // 1.0.0 (#72): colour from resources (values-night = dark mode); on Android 12+ the launcher resolves it,
+        // so it follows the phone's dark mode by itself
+        val statusColor = if (state.connected) R.color.myvpn_widget_status_on else R.color.myvpn_widget_status_off
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setColorStateList(R.id.widget_status, "setTextColor", statusColor)
+        } else {
+            views.setTextColor(R.id.widget_status, context.getColor(statusColor))
+        }
         views.setImageViewResource(R.id.widget_dot, if (state.connected) R.drawable.widget_dot_on else R.drawable.widget_dot_off)
         views.setInt(R.id.widget_background, "setBackgroundResource", if (state.connected) R.drawable.widget_myvpn_bg_on else R.drawable.widget_myvpn_bg_off)
         views.setInt(R.id.widget_power, "setBackgroundResource", if (state.connected) R.drawable.widget_myvpn_power_on else R.drawable.widget_myvpn_power_off)

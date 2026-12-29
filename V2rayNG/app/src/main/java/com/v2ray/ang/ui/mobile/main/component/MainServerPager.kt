@@ -187,6 +187,22 @@ fun GroupPagerPage(
     val bestGuid = remember(groupState.rows) {
         com.v2ray.ang.handler.ServerName.fastest(groupState.rows, { it.testDelayMillis }, { it.guid })
     }
+    // 1.0.0 (#70): servers without a country in their remarks are named from their address (display only)
+    val hostGeo by com.v2ray.ang.handler.ServerGeo.hostGeo.collectAsStateWithLifecycle()
+    LaunchedEffect(groupState.rows) {
+        com.v2ray.ang.handler.ServerGeo.request(groupState.rows.mapNotNull { row ->
+            if (com.v2ray.ang.handler.GeoName.needsGeo(row.remarks)) com.v2ray.ang.handler.ServerGeo.hostOf(row.profile.server) else null
+        }.distinct())
+    }
+    val geoNames = remember(groupState.rows, hostGeo) {
+        com.v2ray.ang.handler.GeoName.names(groupState.rows.map { row ->
+            com.v2ray.ang.handler.GeoName.Item(
+                row.guid, row.remarks,
+                if (com.v2ray.ang.handler.GeoName.needsGeo(row.remarks)) com.v2ray.ang.handler.ServerGeo.geoOf(com.v2ray.ang.handler.ServerGeo.hostOf(row.profile.server)) else null
+            )
+        })
+    }
+    LaunchedEffect(geoNames) { com.v2ray.ang.handler.ServerGeo.publishNames(geoNames) }
     val canReorder = groupState.canReorder(groupId, searchQuery) && !favoritesOnly && !readyOnly
     // 1.0.0 (#50): the filters hid every server -> say so, with «نمایش همه» (turns both filters off)
     val filterEmpty = com.v2ray.ang.handler.MyVpn100.showFilterEmptyState(groupState.rows.size, rows.size, favoritesOnly, readyOnly)
@@ -213,6 +229,7 @@ fun GroupPagerPage(
         rows = rows,
         bestGuid = bestGuid,
         newGuids = newGuids,
+        geoNames = geoNames,
         header = header,
         emptyState = if (filterEmpty) ({ FilterEmptyState(onShowAll) }) else null,
         selectedGuid = selectedGuid,
@@ -242,6 +259,7 @@ private fun ServerListPage(
     rows: List<ServerRowUiModel>,
     bestGuid: String?,
     newGuids: Set<String>,
+    geoNames: Map<String, com.v2ray.ang.handler.GeoName.Named>,
     header: (@Composable () -> Unit)?,
     emptyState: (@Composable () -> Unit)? = null,
     selectedGuid: String?,
@@ -292,6 +310,7 @@ private fun ServerListPage(
                         doubleColumnDisplay = true,
                         isBest = row.guid == bestGuid,
                         isNew = row.guid in newGuids,
+                        named = geoNames[row.guid],
                         actions = actions
                     )
                 }
@@ -349,6 +368,7 @@ private fun ServerListPage(
                                 ServerItemRow(
                                     row = row,
                                     isSelected = row.guid == selectedGuid,
+                                    named = geoNames[row.guid],
                                     actions = actions
                                 )
                             }
@@ -358,6 +378,7 @@ private fun ServerListPage(
                     ServerItemRow(
                         row = row,
                         isSelected = row.guid == selectedGuid,
+                        named = geoNames[row.guid],
                         actions = actions
                     )
                         }
@@ -408,12 +429,14 @@ private fun LocateTargetEffect(
 private fun ServerItemRow(
     row: ServerRowUiModel,
     isSelected: Boolean,
+    named: com.v2ray.ang.handler.GeoName.Named? = null,
     actions: ServerRowActions
 ) {
     ServerListItem(
         row = row,
         isSelected = isSelected,
         doubleColumnDisplay = false,
+        named = named,
         actions = actions
     )
 }
@@ -425,13 +448,15 @@ private fun ServerItemColumn(
     doubleColumnDisplay: Boolean,
     isBest: Boolean = false,
     isNew: Boolean = false,
+    named: com.v2ray.ang.handler.GeoName.Named? = null,
     actions: ServerRowActions
 ) {
     // 1.0.2: compact tile «آلمان ۵۷» + flag (original remarks stay in the server editor)
     val favorites by Favorites.state.collectAsStateWithLifecycle()
     val isFavorite = remember(row.profile, favorites) { Favorites.fingerprint(row.profile) in favorites }
-    val flag = remember(row.remarks) { com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks) }
-    val title = remember(row.remarks) { com.v2ray.ang.handler.ServerName.display(row.remarks) }
+    // 1.0.0 (#70): name from the address when the remarks have no country (Cloudflare: no flag)
+    val flag = remember(row.remarks, named) { if (named != null) named.flag else com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks) }
+    val title = remember(row.remarks, named) { named?.title ?: com.v2ray.ang.handler.ServerName.display(row.remarks) }
     val selectedStateDescription = if (isSelected) stringResource(R.string.acc_selected_server) else null
     MyVpnServerTile(
         title = title,
@@ -458,6 +483,7 @@ private fun ServerListItem(
     row: ServerRowUiModel,
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,
+    named: com.v2ray.ang.handler.GeoName.Named? = null,
     actions: ServerRowActions
 ) {
     val p = LocalMyVpnPalette.current
@@ -497,7 +523,8 @@ private fun ServerListItem(
                 .padding(start = 12.dp, end = 6.dp)
         ) {
             Text(
-                com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks).orEmpty() + " " + com.v2ray.ang.handler.ServerName.display(row.remarks),
+                if (named != null) (named.flag?.let { "$it " } ?: "") + named.title
+                else com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks).orEmpty() + " " + com.v2ray.ang.handler.ServerName.display(row.remarks),
                 style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
                 fontWeight = FontWeight.Bold,
                 color = p.fg,

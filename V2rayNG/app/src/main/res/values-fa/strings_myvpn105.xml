@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.0 (versionCode 805, changes #67-#72) -->
+<resources>
+    <string name="myvpn_drawer_slogan">وصل به دنیا، رها از مرز</string>
+    <string name="myvpn_card_updated">به‌روزرسانی: %1$s</string>
+    <string name="myvpn_card_servers">سرور</string>
+    <string name="myvpn_card_ready">آماده</string>
+    <string name="myvpn_card_best">بهترین پینگ</string>
+</resources>

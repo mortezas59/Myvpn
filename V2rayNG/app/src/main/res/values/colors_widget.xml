@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.0 (#72): home-screen widget colours; values-night/colors_widget.xml holds the dark-mode set. -->
+<resources>
+    <color name="myvpn_widget_title">#FF1D3FD8</color>
+    <color name="myvpn_widget_status_on">#FF16A34A</color>
+    <color name="myvpn_widget_status_off">#FF64748B</color>
+    <color name="myvpn_widget_detail">#FF64748B</color>
+    <color name="myvpn_widget_sep">#FF94A3B8</color>
+</resources>

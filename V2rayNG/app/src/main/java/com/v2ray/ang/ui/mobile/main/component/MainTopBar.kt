@@ -56,7 +56,7 @@ fun MainTopBar(
         onSearchClose = onSearchClose,
         searchPlaceholder = stringResource(R.string.menu_item_search),
         // My VPN: app icon + "MY VPN" wordmark instead of the plain title
-        titleContent = { com.v2ray.ang.ui.mobile.compose.MyVpnWordmark() },
+        titleContent = { com.v2ray.ang.ui.mobile.compose.MyVpnWordmark(brightInDark = true) },
         navigationIcon = {
             if (showSearch) {
                 IconButton(onClick = onSearchClose) {
