@@ -111,7 +111,7 @@ fun SubEditScreen(
     var requestHeaders by rememberSaveable { mutableStateOf(initial.requestHeaders.orEmpty()) }
     var filter by rememberSaveable { mutableStateOf(initial.filter ?: "") }
     var enabled by rememberSaveable { mutableStateOf(initial.enabled) }
-    var autoUpdate by rememberSaveable { mutableStateOf(initial.autoUpdate) }
+    val autoUpdate = com.v2ray.ang.vm.SUB_AUTO_UPDATE_ON_SAVE
     var updateInterval by rememberSaveable { mutableStateOf(initial.updateInterval.toString()) }
     var isUpdateIntervalError by rememberSaveable { mutableStateOf(false) }
     var allowInsecureUrl by rememberSaveable { mutableStateOf(initial.allowInsecureUrl) }
@@ -209,11 +209,8 @@ fun SubEditScreen(
                 onCheckedChange = { enabled = it }
             )
 
-            SettingsSwitchItem(
-                title = stringResource(R.string.sub_auto_update),
-                checked = autoUpdate,
-                onCheckedChange = { autoUpdate = it }
-            )
+            // 1.0.2 (#39): the per-subscription «فعال سازی به‌روزرسانی خودکار» switch is gone (for every
+            // subscription); the global «به‌روزرسانی خودکار اشتراک» in تنظیمات اولیه decides.
 
             FormTextField(
                 label = stringResource(R.string.title_pref_auto_update_interval),

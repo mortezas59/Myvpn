@@ -211,19 +211,13 @@ fun BackupScreen(
                     title = stringResource(R.string.title_configuration_backup),
                     subtitle = stringResource(R.string.myvpn_backup_last, lastText(lastFull)),
                     iconRes = R.drawable.ic_mv_upload, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Blue,
-                    standalone = false, onClick = { showBackupDialog = true }
-                )
-                com.v2ray.ang.ui.mobile.compose.GlassDivider()
-                com.v2ray.ang.ui.mobile.compose.GlassRow(
-                    title = stringResource(R.string.title_configuration_share),
-                    iconRes = R.drawable.ic_share_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Purple,
-                    standalone = false, onClick = onShareClick
+                    standalone = false, onClick = { onBackupOptionSelected(BackupLocation.Local) } // 1.0.2 (#37): WebDAV removed
                 )
                 com.v2ray.ang.ui.mobile.compose.GlassDivider()
                 com.v2ray.ang.ui.mobile.compose.GlassRow(
                     title = stringResource(R.string.title_configuration_restore),
                     iconRes = R.drawable.ic_mv_download, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Green,
-                    standalone = false, onClick = { showRestoreDialog = true }
+                    standalone = false, onClick = { confirmRestoreAll = BackupLocation.Local } // 1.0.2 (#37): WebDAV removed
                 )
                 com.v2ray.ang.ui.mobile.compose.GlassDivider()
                 com.v2ray.ang.ui.mobile.compose.GlassSwitchRow(
@@ -253,18 +247,6 @@ fun BackupScreen(
                     standalone = false, onClick = { confirmRestoreSettings = true }
                 )
             }
-            com.v2ray.ang.ui.mobile.compose.GlassRow(
-                title = stringResource(R.string.title_profile_storage_cleanup),
-                subtitle = stringResource(R.string.summary_profile_storage_cleanup),
-                iconRes = R.drawable.ic_delete_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Red,
-                onClick = { showCleanupDialog = true }
-            )
-            com.v2ray.ang.ui.mobile.compose.GlassRow(
-                title = stringResource(R.string.title_webdav_config_setting),
-                subtitle = webDavSummary,
-                iconRes = R.drawable.ic_cloud_download_24dp, tint = com.v2ray.ang.ui.mobile.compose.IconTint.Cyan,
-                onClick = { showWebDavDialog = true }
-            )
             NavigationBarsSpacer()
         }
     }

@@ -92,7 +92,7 @@ object NotificationManager {
             }
 
         mBuilder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_mv_qs_m)
             .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -180,11 +180,11 @@ object NotificationManager {
     private fun updateNotification(contentText: String?, proxyTraffic: Long, directTraffic: Long) {
         if (mBuilder != null) {
             if (proxyTraffic < NOTIFICATION_ICON_THRESHOLD && directTraffic < NOTIFICATION_ICON_THRESHOLD) {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_name)
+                mBuilder?.setSmallIcon(R.drawable.ic_mv_qs_m)
             } else if (proxyTraffic > directTraffic) {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_proxy)
+                mBuilder?.setSmallIcon(R.drawable.ic_mv_qs_m)
             } else {
-                mBuilder?.setSmallIcon(R.drawable.ic_stat_direct)
+                mBuilder?.setSmallIcon(R.drawable.ic_mv_qs_m)
             }
             mBuilder?.setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             mBuilder?.setContentText(contentText)
@@ -212,13 +212,14 @@ object NotificationManager {
      * @param down The downlink speed.
      */
     private fun appendSpeedString(text: StringBuilder, name: String?, up: Double, down: Double) {
-        var n = name ?: "no tag"
-        n = n.take(min(n.length, 6))
-        text.append(n)
-        for (i in n.length..6 step 2) {
-            text.append("\t")
+        // My VPN 1.0.2 (#32): readable «تونل: ↓ ۱٫۲ MB/s   ↑ ۳۱۰ KB/s» (the old text showed «·/· B/s»)
+        val service = getService()
+        val label = when (name) {
+            AppConfig.TAG_PROXY -> service?.getString(R.string.myvpn_notify_proxy) ?: "VPN"
+            AppConfig.TAG_DIRECT -> service?.getString(R.string.myvpn_notify_direct) ?: "Direct"
+            else -> name ?: ""
         }
-        text.append("•  ${up.toLong().toSpeedString()}↑  ${down.toLong().toSpeedString()}↓\n")
+        text.append(label).append(": ").append(com.v2ray.ang.handler.NotifySpeed.line(down.toLong(), up.toLong())).append("\n")
     }
 
     /**

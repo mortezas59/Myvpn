@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myvpn_notify_proxy">VPN</string>
+    <string name="myvpn_notify_direct">Direct</string>
+    <string name="myvpn_bar_connected">Connected</string>
+    <string name="myvpn_widget_row_title">Add widget to home screen</string>
+    <string name="myvpn_widget_row_summary">Connect or disconnect with one tap from your home screen</string>
+    <string name="myvpn_widget_unsupported">Your launcher cannot add widgets automatically. Long-press an empty spot on the home screen, tap Widgets and drag the My VPN widget.</string>
+    <string name="myvpn_widget_on">Connected</string>
+    <string name="myvpn_widget_off">Off</string>
+    <string name="myvpn_widget_tap">Tap to connect</string>
+    <string name="myvpn_iran_title">Iranian sites direct</string>
+    <string name="myvpn_iran_sub">.ir domains and Iranian IPs bypass the tunnel</string>
+    <string name="myvpn_iran_warning">Iranian sites see your real IP</string>
+    <string name="myvpn_iran_detail">Traffic to Iranian sites uses your normal internet connection.</string>
+    <string name="myvpn_iran_ready">Ready • %1$s</string>
+    <string name="myvpn_iran_update">Update</string>
+    <string name="myvpn_iran_more">More</string>
+    <string name="myvpn_iran_updated">Iranian site and IP lists updated</string>
+    <string name="myvpn_iran_update_failed">Update failed; check the internet and try again</string>
+    <string name="myvpn_coach_bolt_title2">Smart connect</string>
+    <string name="myvpn_coach_next">Next</string>
+    <string name="myvpn_coach_skip">Skip</string>
+    <string name="myvpn_coach_step">%1$s of %2$s</string>
+    <string name="myvpn_menu_test">Test</string>
+    <string name="myvpn_menu_favorite">Favourite</string>
+    <string name="myvpn_menu_unfavorite">Remove from favourites</string>
+    <string name="myvpn_menu_share">Share</string>
+    <string name="myvpn_menu_delete">Delete</string>
+    <string name="myvpn_new_badge">New</string>
+    <string name="myvpn_whats_new_version">What\'s new in %1$s</string>
+    <string name="myvpn_tile_update_full">Update app</string>
+    <string name="myvpn_new102_1">Real ad blocking for Aparat and SabaVision (ad rules always run first)</string>
+    <string name="myvpn_new102_2">"Iranian sites direct" in basic settings (off by default)</string>
+    <string name="myvpn_new102_3">Home-screen widget to connect and disconnect with one tap</string>
+    <string name="myvpn_new102_4">All servers as small 3-column tiles with full names</string>
+    <string name="myvpn_new102_5">Long-press a server: test, favourite, share, delete</string>
+    <string name="myvpn_new102_6">Server imported from the clipboard shown first with a "New" badge</string>
+    <string name="myvpn_new102_7">Moving light around the screen and connection bar while connected (off in battery saver)</string>
+    <string name="myvpn_new102_8">M icon in the notification, readable speed and one-by-one button tips</string>
+</resources>

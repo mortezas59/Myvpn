@@ -35,6 +35,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -207,12 +209,13 @@ fun GlassRow(
         }
         Column(Modifier.weight(1f)) {
             Text(
+                // 1.0.2 (#38): titles and descriptions are always shown in full (no «…»)
                 title, color = if (danger) p.bad else p.fg, fontWeight = FontWeight.Bold,
-                fontSize = MyVpnDims.TitleSize, maxLines = 2, overflow = TextOverflow.Ellipsis
+                fontSize = MyVpnDims.TitleSize
             )
             if (!subtitle.isNullOrBlank()) {
                 Spacer(Modifier.height(2.dp))
-                Text(subtitle, color = p.sub, fontSize = MyVpnDims.SubtitleSize, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, color = p.sub, fontSize = MyVpnDims.SubtitleSize, lineHeight = 19.sp)
             }
         }
         if (trailing != null) {
@@ -439,4 +442,34 @@ val ScreenContentPadding = PaddingValues(horizontal = MyVpnDims.ScreenPadding, v
 @Composable
 fun FillBox(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) { content() }
+}
+
+/**
+ * My VPN 1.0.2 (#46): decorative animations (home shimmer, rotating frame, About shimmer) run only
+ * while Android's battery saver is off. Updates live when battery saver is switched on or off.
+ */
+@Composable
+fun rememberDecorAnimationsOn(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pm = remember(context) { context.getSystemService(android.content.Context.POWER_SERVICE) as? android.os.PowerManager }
+    var saver by remember { androidx.compose.runtime.mutableStateOf(pm?.isPowerSaveMode == true) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context?, i: android.content.Intent?) {
+                saver = pm?.isPowerSaveMode == true
+            }
+        }
+        val filter = android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(context, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (_: Exception) {
+        }
+        onDispose {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Exception) {
+            }
+        }
+    }
+    return com.v2ray.ang.handler.DecorAnimations.allowed(saver)
 }

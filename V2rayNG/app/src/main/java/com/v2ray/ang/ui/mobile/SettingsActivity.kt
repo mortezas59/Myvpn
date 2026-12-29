@@ -258,6 +258,16 @@ fun SettingsScreen(
             // cards (theme, language, ad blocker, auto-reconnect, auto-update, reset) live there now.
             run {
 
+            // My VPN 1.0.2 (#44): «تنظیمات مسیریابی» moved here from «تنظیمات اولیه»
+            val routingContext = androidx.compose.ui.platform.LocalContext.current
+            com.v2ray.ang.ui.mobile.compose.GlassRow(
+                title = stringResource(R.string.myvpn_routing),
+                iconRes = R.drawable.ic_routing_24dp,
+                tint = com.v2ray.ang.ui.mobile.compose.IconTint.Teal,
+                onClick = { routingContext.startActivity(android.content.Intent(routingContext, RoutingSettingActivity::class.java)) },
+                modifier = Modifier.padding(horizontal = com.v2ray.ang.ui.mobile.compose.MyVpnDims.ScreenPadding, vertical = 6.dp)
+            )
+
             CollapsiblePreferenceGroupHeader(
                 title = stringResource(R.string.title_ui_settings),
                 expanded = uiSettingsExpanded,

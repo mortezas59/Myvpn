@@ -31,8 +31,10 @@ class MyVpnV3Test {
         ),
     )
 
+    // 1.0.2 (#30 / #45, assertion changed on the user's request): every block rule now comes BEFORE the
+    // Aparat allow (direct) rule, and sabaidea.cloud (Saba Idea ad / telemetry domain) is blocked, not allowed.
     @Test
-    fun adblockAllowRuleComesBeforeBlockRule() {
+    fun adblockBlockRulesComeBeforeAllowRule() {
         val c = config()
         AdBlock.apply(c, enabled = true, datAvailable = true, vpnMode = false, useHevTun = true)
         val rules = c.routing.rules
@@ -42,14 +44,16 @@ class MyVpnV3Test {
         val block = rules.indexOfFirst { it.domain?.contains("ext:${AdBlock.DAT_NAME}:category-ads-all") == true }
         val user = rules.indexOfFirst { it.domain?.contains("geosite:ir") == true }
         assertTrue(forceBlock >= 0 && allow >= 0 && block >= 0)
-        assertEquals(allow, sabaidea)
-        assertTrue(forceBlock < allow, "Aparat ad hosts blocked first")
-        assertTrue(allow < block, "allow-list before the ads block rule")
-        assertTrue(block < user, "blocker rules before user rules")
+        assertEquals(forceBlock, sabaidea)
+        assertTrue(forceBlock < block, "Aparat ad hosts blocked first")
+        assertTrue(block < allow, "ads lists before the Aparat allow-list")
+        assertTrue(allow < user, "blocker rules before user rules")
         assertEquals(AppConfig.TAG_BLOCKED, rules[forceBlock].outboundTag)
         assertEquals(AppConfig.TAG_DIRECT, rules[allow].outboundTag)
         assertEquals(AppConfig.TAG_BLOCKED, rules[block].outboundTag)
         assertTrue(rules[forceBlock].domain!!.contains("domain:ads.cdn.asset.aparat.com"))
+        assertTrue(rules[forceBlock].domain!!.contains("domain:ads.asset.aparat.com"))
+        assertTrue(rules[forceBlock].domain!!.contains("domain:sabavision.com"))
         assertTrue(c.outbounds.any { it.tag == AppConfig.TAG_DIRECT && it.protocol == "freedom" })
         assertTrue(c.outbounds.any { it.tag == AppConfig.TAG_BLOCKED && it.protocol == "blackhole" })
     }
@@ -67,8 +71,11 @@ class MyVpnV3Test {
         assertTrue(AdBlock.isAllowed("aparat.com"))
         assertTrue(AdBlock.isAllowed("www.aparat.com"))
         assertTrue(AdBlock.isAllowed("static.cdn.asset.aparat.com"))
-        assertTrue(AdBlock.isAllowed("sabaidea.cloud"))
-        assertTrue(AdBlock.isAllowed("x.y.sabaidea.cloud"))
+        // 1.0.2 (changed): sabaidea.cloud is an ad / telemetry domain and is no longer allowed
+        assertFalse(AdBlock.isAllowed("sabaidea.cloud"))
+        assertFalse(AdBlock.isAllowed("x.y.sabaidea.cloud"))
+        assertFalse(AdBlock.isAllowed("ads.asset.aparat.com"))
+        assertTrue(AdBlock.isAllowed("sabaidea.com"))
         assertFalse(AdBlock.isAllowed("ads.cdn.asset.aparat.com"))
         assertFalse(AdBlock.isAllowed("dsp.aparat.com"))
         assertFalse(AdBlock.isAllowed("a.dsp.aparat.com"))
@@ -104,7 +111,8 @@ class MyVpnV3Test {
         }.toByteArray()
         val filtered = AdBlock.filterAllowed(list)
         val ads = GeoSiteSubset.domains(filtered, "category-ads-all")
-        assertEquals(listOf("doubleclick.net", "ads.cdn.asset.aparat.com", "dsp.aparat.com"), ads)
+        // 1.0.2 (changed): sabaidea.cloud stays in the list (blocked)
+        assertEquals(listOf("doubleclick.net", "sabaidea.cloud", "ads.cdn.asset.aparat.com", "dsp.aparat.com"), ads)
         assertEquals(listOf("evil.example"), GeoSiteSubset.domains(filtered, "malware"))
         assertEquals(listOf("CATEGORY-ADS-ALL", "MALWARE"), GeoSiteSubset.listCodes(filtered))
     }
@@ -121,6 +129,7 @@ class MyVpnV3Test {
         assertFalse(after.any { AdBlock.isAllowed(it) })
         assertTrue(after.contains("ads.cdn.asset.aparat.com"))
         assertTrue(after.contains("dsp.aparat.com"))
+        assertTrue(after.contains("sabaidea.cloud"))
         assertTrue(after.size > 1000)
         assertEquals(before.size - before.count { AdBlock.isAllowed(it) }, after.size)
     }

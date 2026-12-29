@@ -154,6 +154,11 @@ fun MainScreen(
         )
     }
 
+    // 1.0.2 (#31): no search box any more, so an old saved search must not keep hiding servers
+    LaunchedEffect(Unit) {
+        if (searchQuery.isNotEmpty()) onAction(MainAction.Search(""))
+    }
+
     // ---------- My VPN 1.0.1 home state ----------
     val context = androidx.compose.ui.platform.LocalContext.current
     var favoritesOnly by com.v2ray.ang.handler.MmkvManager.rememberMmkvBool(com.v2ray.ang.handler.MyVpnPrefs.PREF_FILTER_FAVORITES, false)
@@ -277,8 +282,10 @@ fun MainScreen(
             val layoutDirection = LocalLayoutDirection.current
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
 
+            val decorOn = com.v2ray.ang.ui.mobile.compose.rememberDecorAnimationsOn()
             androidx.compose.runtime.CompositionLocalProvider(LocalShowPing provides uiState.showPing) {
-            Box(Modifier.fillMaxSize()) {
+            // 1.0.2 (#41): thin glowing frame with a light running slowly around it, only while connected
+            Box(Modifier.fillMaxSize().connectedGlowFrame(isRunning, decorOn, innerPadding.calculateTopPadding())) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -337,6 +344,7 @@ fun MainScreen(
                                     shareTarget = Triple(guid, profile, true)
                                 },
                                 onRemoveServer = removeServer,
+                                onTestServer = { guid -> onAction(MainAction.TestServer(guid)) },
                                 contentPadding = PaddingValues(
                                     start = 0.dp,
                                     top = 0.dp,
@@ -393,6 +401,7 @@ fun MainScreen(
                         flag = uiState.connectedFlag ?: serverFlag,
                         live = live,
                         showSmartButton = uiState.showSmartButton,
+                        shimmer = isRunning && decorOn,
                         onAction = onAction,
                         onPowerLongPress = { android.widget.Toast.makeText(context, com.v2ray.ang.R.string.myvpn_power_hint, android.widget.Toast.LENGTH_LONG).show() },
                         onBoltLongPress = { android.widget.Toast.makeText(context, com.v2ray.ang.R.string.myvpn_bolt_hint, android.widget.Toast.LENGTH_LONG).show() },
@@ -401,6 +410,7 @@ fun MainScreen(
                     )
                 }
                 // #8 (3): first-launch coach marks
+                // 1.0.2 (#36): one tip at a time with a pointer at its own button
                 if (!coachShown && powerBounds != null) {
                     CoachMarksOverlay(
                         powerBounds = powerBounds,
@@ -470,7 +480,7 @@ private fun HomeHeader(
             onToggleFavorites = onToggleFavorites,
             onToggleReady = onToggleReady,
         )
-        HomeSearchCard(query = searchQuery, onQueryChange = { onAction(MainAction.Search(it)) })
+        // 1.0.2 (#31): the search box was removed from home
         RecentConnectionsRow(items = recent, onClick = { onAction(MainAction.ConnectRecent(it)) })
         androidx.compose.foundation.layout.Row(
             Modifier

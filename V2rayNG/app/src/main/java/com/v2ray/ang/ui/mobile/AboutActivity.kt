@@ -46,6 +46,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.layout.Arrangement
@@ -102,8 +105,14 @@ internal val WHATS_NEW_101 = listOf(
     R.string.myvpn_new_5, R.string.myvpn_new_6, R.string.myvpn_new_7, R.string.myvpn_new_8,
 )
 
-/** Update badge states (#19). */
-internal enum class UpdateUi { CHECKING, LATEST, AVAILABLE, FAILED }
+/** 1.0.2 «تازه‌های نسخه 1.0.2» (string resources, one line each). */
+internal val WHATS_NEW_102 = listOf(
+    R.string.myvpn_new102_1, R.string.myvpn_new102_2, R.string.myvpn_new102_3, R.string.myvpn_new102_4,
+    R.string.myvpn_new102_5, R.string.myvpn_new102_6, R.string.myvpn_new102_7, R.string.myvpn_new102_8,
+)
+
+/** Update badge states (#19). 1.0.2 (#42e): IDLE = no badge until «به‌روزرسانی برنامه» is tapped. */
+internal enum class UpdateUi { IDLE, CHECKING, LATEST, AVAILABLE, FAILED }
 
 /**
  * My VPN 1.0.1 About (#16-#19): glowing embossed hero, version pill (tap = copy), smart update badge,
@@ -119,7 +128,7 @@ fun AboutScreen(
     val p = LocalMyVpnPalette.current
     val scope = rememberCoroutineScope()
     var showOssDialog by rememberSaveable { mutableStateOf(false) }
-    var updateUi by remember { mutableStateOf(UpdateUi.CHECKING) }
+    var updateUi by remember { mutableStateOf(UpdateUi.IDLE) }
     var updateUrl by remember { mutableStateOf<String?>(null) }
     var newVersion by remember { mutableStateOf("") }
     val shareText = stringResource(R.string.myvpn_share_text, myVpnDownloadLink(MyVpnPrefs.GITHUB_REPO))
@@ -131,7 +140,10 @@ fun AboutScreen(
             com.v2ray.ang.handler.MmkvManager.encodeSettings(MyVpnPrefs.PREF_WHATS_NEW_SEEN, BuildConfig.VERSION_NAME)
         }
     }
-    var whatsNewOpen by rememberSaveable { mutableStateOf(firstVisit) }
+    // 1.0.2 (#42): collapsed so the page fits in one glance
+    var whatsNewOpen by rememberSaveable { mutableStateOf(false) }
+    @Suppress("UNUSED_VARIABLE") val seenNow = firstVisit
+    val decorOn = com.v2ray.ang.ui.mobile.compose.rememberDecorAnimationsOn()
 
     fun runCheck() {
         updateUi = UpdateUi.CHECKING
@@ -147,7 +159,7 @@ fun AboutScreen(
             }
         }
     }
-    androidx.compose.runtime.LaunchedEffect(Unit) { runCheck() }
+    // 1.0.2 (#42e): no automatic check; the badge appears only after «به‌روزرسانی برنامه» is tapped
 
     fun share() {
         val send = Intent(Intent.ACTION_SEND).apply {
@@ -178,92 +190,90 @@ fun AboutScreen(
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // (1) glowing hero
-            Box(Modifier.size(190.dp), contentAlignment = Alignment.Center) {
+            // 1.0.2 (#42, approved mockup about_1.0.2c.png): smaller logo moved up, small gap, «MY VPN»,
+            // both with the slow shimmer; no version pill; update badge only after a tap
+            Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
-                        .size(190.dp)
-                        .background(Brush.radialGradient(listOf(p.accent1.copy(alpha = 0.45f), p.accent2.copy(alpha = 0.18f), Color.Transparent)), CircleShape)
+                        .size(128.dp)
+                        .background(Brush.radialGradient(listOf(p.accent1.copy(alpha = 0.42f), p.accent2.copy(alpha = 0.16f), Color.Transparent)), CircleShape)
                 )
-                Image(painterResource(R.drawable.myvpn_3d), contentDescription = null, modifier = Modifier.size(150.dp))
+                Image(
+                    painterResource(R.drawable.myvpn_3d), contentDescription = null,
+                    modifier = Modifier.size(100.dp).aboutShimmer(decorOn)
+                )
             }
-            MyVpnWordmark(fontSize = 40.sp, showIcon = false)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.myvpn_tagline), color = p.sub, fontSize = 16.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(12.dp))
-            // (6) version pill: tap to copy
-            Row(
-                Modifier
-                    .shadow(8.dp, CircleShape, ambientColor = p.accent2, spotColor = p.accent2)
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF16B4FF), Color(0xFF3C6EFF))))
-                    .clickable {
-                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("My VPN", BuildConfig.VERSION_NAME))
-                        Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
-                    }
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.myvpn_version_pill, BuildConfig.VERSION_NAME), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Spacer(Modifier.width(10.dp))
-                Icon(painterResource(R.drawable.ic_copy), contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            MyVpnWordmark(fontSize = 34.sp, showIcon = false, modifier = Modifier.aboutShimmer(decorOn))
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.myvpn_tagline), color = p.sub, fontSize = 15.sp, textAlign = TextAlign.Center)
+            if (updateUi != UpdateUi.IDLE) {
+                Spacer(Modifier.height(10.dp))
+                when (updateUi) {
+                    UpdateUi.CHECKING -> StatusBadge(stringResource(R.string.myvpn_update_checking), p.accent1, loading = true)
+                    UpdateUi.LATEST -> StatusBadge(stringResource(R.string.myvpn_update_latest_badge), p.good, leading = "✓")
+                    UpdateUi.AVAILABLE -> StatusBadge(
+                        stringResource(R.string.myvpn_update_new_badge), Color(0xFFF47A16), leading = "↓",
+                        onClick = { updateUrl?.let { Utils.openUri(context, it) } }
+                    )
+                    UpdateUi.FAILED -> StatusBadge(stringResource(R.string.myvpn_update_failed_badge), Color(0xFFF47A16), leading = "!", onClick = { runCheck() })
+                    UpdateUi.IDLE -> Unit
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            // (3) smart update badge
-            when (updateUi) {
-                UpdateUi.CHECKING -> StatusBadge(stringResource(R.string.myvpn_update_checking), p.accent1, loading = true)
-                UpdateUi.LATEST -> StatusBadge(stringResource(R.string.myvpn_update_latest_badge), p.good, leading = "✓")
-                UpdateUi.AVAILABLE -> StatusBadge(
-                    stringResource(R.string.myvpn_update_new_badge), Color(0xFFF47A16), leading = "↓",
-                    onClick = { updateUrl?.let { Utils.openUri(context, it) } }
-                )
-                UpdateUi.FAILED -> StatusBadge(stringResource(R.string.myvpn_update_failed_badge), Color(0xFFF47A16), leading = "!", onClick = { runCheck() })
-            }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // (2) 2-column colourful tiles
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AboutTile(
+            // (b) 4 slim full-width cards: تلگرام، گیتهاب من، به‌روزرسانی برنامه، اشتراک‌گذاری
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AboutCard(
                     title = stringResource(R.string.myvpn_tile_telegram), subtitle = stringResource(R.string.myvpn_tile_telegram_sub),
-                    imageRes = R.drawable.myvpn_ic_telegram, colors = listOf(Color(0xFF3FB8F5), Color(0xFF1E74E0)),
-                    onClick = { viewModel.openTelegramChannelUrl(context) }, modifier = Modifier.weight(1f)
+                    imageRes = R.drawable.myvpn_ic_telegram, colors = listOf(Color(0xFF1E74E0), Color(0xFF3FB8F5)),
+                    onClick = { viewModel.openTelegramChannelUrl(context) }
                 )
-                AboutTile(
+                AboutCard(
                     title = stringResource(R.string.myvpn_tile_github), subtitle = stringResource(R.string.myvpn_tile_github_sub),
-                    imageRes = R.drawable.myvpn_ic_github, colors = listOf(Color(0xFF4A5368), Color(0xFF1E2433)),
+                    imageRes = R.drawable.myvpn_ic_github, colors = listOf(Color(0xFF1E2433), Color(0xFF4A5368)),
                     onClick = {
                         val repo = MyVpnPrefs.GITHUB_REPO
                         Utils.openUri(context, if (repo.isBlank()) AppConfig.APP_URL else "https://github.com/$repo")
-                    },
-                    modifier = Modifier.weight(1f)
+                    }
                 )
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AboutTile(
-                    title = stringResource(R.string.myvpn_tile_share), subtitle = stringResource(R.string.myvpn_tile_share_sub),
-                    imageRes = R.drawable.myvpn_ic_share, colors = listOf(Color(0xFF9B7BFF), Color(0xFF6A3FE8)),
-                    onClick = { share() }, modifier = Modifier.weight(1f)
-                )
-                AboutTile(
-                    title = stringResource(R.string.myvpn_tile_update), subtitle = stringResource(R.string.myvpn_tile_update_sub),
-                    imageRes = R.drawable.myvpn_ic_update, colors = listOf(Color(0xFF2BD49A), Color(0xFF0E9F73)),
+                AboutCard(
+                    title = stringResource(R.string.myvpn_tile_update_full), subtitle = stringResource(R.string.myvpn_tile_update_sub),
+                    imageRes = R.drawable.myvpn_ic_update, colors = listOf(Color(0xFF0E9F73), Color(0xFF2BD49A)),
                     onClick = {
                         val url = updateUrl
                         if (updateUi == UpdateUi.AVAILABLE && url != null) Utils.openUri(context, url) else runCheck()
-                    },
-                    modifier = Modifier.weight(1f)
+                    }
+                )
+                AboutCard(
+                    title = stringResource(R.string.myvpn_tile_share), subtitle = stringResource(R.string.myvpn_tile_share_sub),
+                    imageRes = R.drawable.myvpn_ic_share, colors = listOf(Color(0xFF6A3FE8), Color(0xFF9B7BFF)),
+                    onClick = { share() }
                 )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             // (4) what's new (open on the first visit after an update)
             MyVpnCard(onClick = { whatsNewOpen = !whatsNewOpen }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFFFB020)))
                     Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.myvpn_whats_new), color = p.fg, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                    // 1.0.2 (#42f): one-line title with the current version («تازه‌های نسخه 1.0.2»); long-press copies it
+                    Text(
+                        stringResource(R.string.myvpn_whats_new_version, BuildConfig.VERSION_NAME), color = p.fg, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onTap = { whatsNewOpen = !whatsNewOpen },
+                                    onLongPress = {
+                                        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("My VPN", BuildConfig.VERSION_NAME))
+                                        Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                                    }
+                                )
+                            }
+                    )
                     Icon(
                         painterResource(R.drawable.ic_expand_more_24dp), contentDescription = null, tint = p.sub,
                         modifier = Modifier.rotate(if (whatsNewOpen) 180f else 0f)
@@ -271,7 +281,7 @@ fun AboutScreen(
                 }
                 androidx.compose.animation.AnimatedVisibility(visible = whatsNewOpen) {
                     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        WHATS_NEW_101.forEach { res ->
+                        WHATS_NEW_102.forEach { res ->
                             Row(verticalAlignment = Alignment.Top) {
                                 Box(Modifier.padding(top = 7.dp).size(7.dp).clip(CircleShape).background(p.accent1))
                                 Spacer(Modifier.width(10.dp))
@@ -284,7 +294,7 @@ fun AboutScreen(
             Spacer(Modifier.height(18.dp))
 
             // designer credit: glass bar, gradient text, slow white shimmer right-to-left
-            DesignerBar()
+            DesignerBar(decorOn)
             Spacer(Modifier.height(14.dp))
 
             // (7) small licences footer
@@ -331,6 +341,62 @@ fun AboutScreen(
     }
 }
 
+/** 1.0.2 (#42b): slim full-width colourful card: app-style icon, full title + subtitle, chevron. */
+@Composable
+private fun AboutCard(title: String, subtitle: String, imageRes: Int, colors: List<Color>, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .shadow(6.dp, shape, ambientColor = colors.first(), spotColor = colors.first())
+            .clip(shape)
+            .background(Brush.horizontalGradient(colors))
+            .drawBehind {
+                drawCircle(Color.White.copy(alpha = 0.12f), radius = size.width * 0.42f, center = Offset(size.width * 0.15f, -size.height * 1.1f))
+            }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            painterResource(imageRes), contentDescription = null,
+            modifier = Modifier.size(44.dp).shadow(5.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp))
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(subtitle, color = Color.White.copy(alpha = 0.92f), fontSize = 12.5.sp, lineHeight = 18.sp)
+        }
+        Icon(painterResource(R.drawable.ic_chevron_forward_24dp), contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** 1.0.2 (#42h): the designer bar's slow light sweep, drawn only over the logo / «MY VPN» pixels. */
+@Composable
+private fun Modifier.aboutShimmer(animate: Boolean): Modifier {
+    if (!animate) return this
+    val shift by androidx.compose.animation.core.rememberInfiniteTransition(label = "logoShimmer").animateFloat(
+        initialValue = 1.3f, targetValue = -0.3f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "logoShimmerX"
+    )
+    return this
+        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val x = size.width * shift
+            val w = size.width * 0.22f
+            drawRect(
+                Brush.linearGradient(
+                    listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent),
+                    start = Offset(x - w, 0f), end = Offset(x + w, size.height)
+                ),
+                blendMode = androidx.compose.ui.graphics.BlendMode.SrcAtop
+            )
+        }
+}
+
 /** Colourful About tile: glossy gradient, app-style icon, title + subtitle. */
 @Composable
 private fun AboutTile(title: String, subtitle: String, imageRes: Int, colors: List<Color>, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -359,7 +425,7 @@ private fun AboutTile(title: String, subtitle: String, imageRes: Int, colors: Li
 
 /** «ساخته شده با ❤️ توسط مهندس صفی‌زاده»: glass bar, gradient text, slow shimmer moving right-to-left. */
 @Composable
-private fun DesignerBar() {
+private fun DesignerBar(animate: Boolean = true) {
     val shift by androidx.compose.animation.core.rememberInfiniteTransition(label = "shimmer").animateFloat(
         initialValue = 1.3f, targetValue = -0.3f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(3200, easing = androidx.compose.animation.core.LinearEasing)),
@@ -372,6 +438,7 @@ private fun DesignerBar() {
             .glass(CircleShape, border = Color(0xFF7CC4FF).copy(alpha = 0.7f))
             .drawWithContent {
                 drawContent()
+                if (!animate) return@drawWithContent
                 val x = size.width * shift
                 drawRect(
                     Brush.linearGradient(

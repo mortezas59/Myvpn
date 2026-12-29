@@ -418,6 +418,7 @@ class MainViewModel(
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             MainAction.ImportClipboard -> importClipboardAsync()
+            is MainAction.TestServer -> testServer(action.guid)
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
             }
@@ -530,7 +531,10 @@ class MainViewModel(
 
     private fun updateGroupUi(groupId: String, servers: List<ServersCache>) {
         val keyword = uiState.value.searchQuery.trim()
-        val filteredServers = applyKeywordFilter(servers, keyword)
+        // 1.0.2 (#40): servers just imported from the clipboard come first (before «سریع‌ترین‌ها اول»)
+        val filteredServers = com.v2ray.ang.handler.NewServers.pinFirst(
+            applyKeywordFilter(servers, keyword), com.v2ray.ang.handler.NewServers.current()
+        ) { it.guid }
         mutableServerGroupState(groupId).value = ServerGroupUiState(
             servers = filteredServers,
             rows = buildServerRows(groupId, filteredServers),
@@ -650,6 +654,38 @@ class MainViewModel(
         }.also { setupGroupJob = it }
     }
 
+    // ---------- My VPN 1.0.2 ----------
+    /** #40: the freshly imported server is pinned first; show its tab and scroll to it (top of the list). */
+    private suspend fun showImportedServer(guid: String?) {
+        if (guid == null) return
+        val profile = decodeServerConfig(guid) ?: return
+        val groupId = locateProfileGroupId(profile.subscriptionId, uiState.value.groups) ?: return
+        updateGroupUi(groupId, loadGroup(groupId))
+        if (_uiState.value.selectedGroupId != groupId) setSelectedSubscriptionId(groupId)
+        _uiState.update { it.copy(selectedGroupId = groupId, locateTarget = LocateTarget(groupId, guid)) }
+    }
+
+    /** #48: «تست» on one server tile (same real-delay test as «آزمایش تاخیر», for one server). */
+    fun testServer(guid: String) {
+        cancelAllPing()
+        val groupId = uiState.value.selectedGroupId
+        mutableServerGroupState(groupId).update { current ->
+            current.copy(
+                servers = current.servers.map { if (it.guid == guid) it.copy(testDelayMillis = 0L) else it },
+                rows = current.rows.map { if (it.guid == guid) it.copy(testDelayMillis = 0L) else it }
+            )
+        }
+        val request = testRequests.beginBulk(groupId)
+        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
+        bulkTestJob = viewModelScope.launch {
+            withContext(ioDispatcher) { clearAllTestDelayResults(listOf(guid)) }
+            sendMsg2TestService(
+                TestServiceMessage(key = AppConfig.MSG_MEASURE_CONFIG_START, subscriptionId = groupId, serverGuids = listOf(guid)),
+                request.id
+            )
+        }
+    }
+
     // ---------- Business actions (coroutine-based) ----------
     private fun importClipboardAsync() {
         try {
@@ -675,13 +711,20 @@ class MainViewModel(
         launchLoading {
             withContext(ioDispatcher) {
                 try {
+                    // 1.0.2 (#40 / #49): remember which servers this import added
+                    val before = try { MmkvManager.decodeAllServerList().toHashSet() } catch (_: Exception) { null }
                     val (count, countSub) = importBatchConfigFromText(
                         configText, uiState.value.selectedGroupId, true
                     )
                     when {
                         count > 0 -> {
                             toast(getString(R.string.title_import_config_count, count))
-                            setupGroupTab(forceRefresh = true)
+                            val added = if (before == null) emptyList() else try {
+                                com.v2ray.ang.handler.NewServers.added(before, MmkvManager.decodeAllServerList())
+                            } catch (_: Exception) { emptyList() }
+                            com.v2ray.ang.handler.NewServers.mark(added)
+                            setupGroupTab(forceRefresh = true).join()
+                            showImportedServer(added.firstOrNull())
                         }
 
                         countSub > 0 -> setupGroupTab(forceRefresh = true)

@@ -126,3 +126,31 @@ Ad-block real test: work/adtest (run_test.py + RESULTS.md, Xray 26.12.22 linux-a
   About, Backup (+ settings-only backup/restore, weekly auto), Reports, IpTest. QSTileService: "M" icon + "My VPN".
 - Drawables: drawable/ic_mv_*.xml, drawable-nodpi/myvpn_3d.png + myvpn_ic_{github,telegram,share,update}.png.
 - Strings: res/values{,-fa}/strings_myvpn101.xml.
+
+## 1.0.2 — built 2026-12-29
+versionName 1.0.2, base versionCode 803 -> arm64 APK versionCode 4000803. arm64-v8a only, playstore flavor, same key.
+Build: work/vpnbuild/runb.sh :app:testPlaystoreDebugUnitTest, then :app:assemblePlaystoreRelease (background).
+Tests: 311 pass (294 old + MyVpn102Test 17). Changed old assertions (user decision #45 / #30): MyVpnV3Test
+adblockAllowRuleComesBeforeBlockRule -> adblockBlockRulesComeBeforeAllowRule (block rules before the Aparat allow
+rule; sabaidea.cloud blocked), adblockAllowListMatching (sabaidea.cloud not allowed), geositeFilter... (sabaidea.cloud
+kept in the list). Ad-block real test: work/adtest102 (run_test.py + RESULTS.md; configs from MyVpn102Test).
+
+### Files (1.0.2)
+- handler/MyVpn102.kt (new): IranDirect (#44: pref myvpn_iran_direct_enabled default off; rules domain:ir +
+  geosite:category-ir / geoip:ir -> direct prepended to the user's rules for the running config only; updateLists
+  downloads geosite/geoip from the geo-files source), NotifySpeed (#32), NewServers (#40/#49, pref myvpn_new_servers,
+  24 h), WidgetState (#43), DecorAnimations (#46), TextFit (#33/#34), CoachSteps (#36), GlowFrame (#41).
+- core/CoreConfigManager + CoreConfigContextBuilder: routing rule lists read through IranDirect.routingRulesets().
+- handler/AdBlock: rule order force-block -> lists -> Aparat allow; FORCE_BLOCK += ads.asset.aparat.com,
+  sabavision.com, sabaidea.cloud, ads.saba-e.com; ALLOW -= sabaidea.cloud; BUNDLED_VERSION 3, FILTER_VERSION 2.
+- handler/NotificationManager + helper/NotificationHelper: small icon ic_mv_qs_m; speed text via NotifySpeed.
+- receiver/WidgetProvider (rewritten, same start/stop calls) + layout/widget_myvpn.xml + xml/app_widget_provider.xml
+  (4x1, previewLayout) + drawable/widget_*; WidgetProvider.requestPin() for the settings row.
+- UI: MyVpnHome (FitText shrink-to-fit, chips weighted by label, status not shortened, MyVpnServerTile + long-press
+  menu, shimmerSweep, connectedGlowFrame, new CoachMarksOverlay), MainServerPager (3-column grid, new badge, filters
+  bypass for new servers), MainScreen (no search card, clears an old search, frame, shimmer), MainViewModel
+  (import pin + locate, testServer), MainContract (TestServer), BasicSettings (widget row + IranDirectCard, routing row
+  moved to SettingsActivity), Backup (3 rows removed), SubEdit (switch removed), About (about_1.0.2c), MyVpnDesign
+  (GlassRow full text, rememberDecorAnimationsOn).
+- Strings: res/values{,-fa}/strings_myvpn102.xml. Drawables: ic_mv_widgets, ic_mv_split, ic_mv_power.
+Screenshots: still not possible on linux-arm64 (no Robolectric native runtime / layoutlib / emulator) — code-reviewed only.

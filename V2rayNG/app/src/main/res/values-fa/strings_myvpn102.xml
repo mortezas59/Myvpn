@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myvpn_notify_proxy">تونل</string>
+    <string name="myvpn_notify_direct">مستقیم</string>
+    <string name="myvpn_bar_connected">متصل</string>
+    <string name="myvpn_widget_row_title">افزودن ویجت به صفحه اصلی</string>
+    <string name="myvpn_widget_row_summary">با یک لمس از صفحه اصلی گوشی وصل یا قطع کنید</string>
+    <string name="myvpn_widget_unsupported">لانچر گوشی افزودن خودکار ویجت را پشتیبانی نمی‌کند. روی جای خالی صفحه اصلی انگشت را نگه دارید، «ویجت‌ها» را بزنید و ویجت My VPN را به صفحه بکشید.</string>
+    <string name="myvpn_widget_on">متصل</string>
+    <string name="myvpn_widget_off">قطع</string>
+    <string name="myvpn_widget_tap">برای اتصال لمس کنید</string>
+    <string name="myvpn_iran_title">سایت‌های ایرانی مستقیم</string>
+    <string name="myvpn_iran_sub">دامنه‌های ‎.ir‎ و IPهای ایران بدون عبور از تونل</string>
+    <string name="myvpn_iran_warning">سایت‌های ایرانی آی‌پی واقعی شما را می‌بینند</string>
+    <string name="myvpn_iran_detail">ترافیک سایت‌های ایرانی از اتصال عادی اینترنت عبور می‌کند.</string>
+    <string name="myvpn_iran_ready">آماده • %1$s</string>
+    <string name="myvpn_iran_update">به‌روزرسانی</string>
+    <string name="myvpn_iran_more">توضیح بیشتر</string>
+    <string name="myvpn_iran_updated">فهرست سایت‌ها و IPهای ایران به‌روز شد</string>
+    <string name="myvpn_iran_update_failed">به‌روزرسانی انجام نشد؛ اینترنت را بررسی کنید و دوباره امتحان کنید</string>
+    <string name="myvpn_coach_bolt_title2">اتصال هوشمند</string>
+    <string name="myvpn_coach_next">بعدی</string>
+    <string name="myvpn_coach_skip">رد کردن</string>
+    <string name="myvpn_coach_step">%1$s از %2$s</string>
+    <string name="myvpn_menu_test">تست</string>
+    <string name="myvpn_menu_favorite">منتخب</string>
+    <string name="myvpn_menu_unfavorite">حذف از منتخب‌ها</string>
+    <string name="myvpn_menu_share">اشتراک‌گذاری</string>
+    <string name="myvpn_menu_delete">حذف</string>
+    <string name="myvpn_new_badge">جدید</string>
+    <string name="myvpn_whats_new_version">تازه‌های نسخه %1$s</string>
+    <string name="myvpn_tile_update_full">به‌روزرسانی برنامه</string>
+    <string name="myvpn_new102_1">مسدودسازی واقعی تبلیغات آپارات و صباویژن (قوانین تبلیغات همیشه اول اجرا می‌شوند)</string>
+    <string name="myvpn_new102_2">«سایت‌های ایرانی مستقیم» در تنظیمات اولیه (پیش‌فرض خاموش)</string>
+    <string name="myvpn_new102_3">ویجت صفحه اصلی برای اتصال و قطع با یک لمس</string>
+    <string name="myvpn_new102_4">همه سرورها به صورت کاشی‌های کوچک سه‌ستونی با نام کامل</string>
+    <string name="myvpn_new102_5">منوی نگه‌داشتن روی سرور: تست، منتخب، اشتراک‌گذاری، حذف</string>
+    <string name="myvpn_new102_6">سرور واردشده از کلیپ‌بورد اول لیست با برچسب «جدید»</string>
+    <string name="myvpn_new102_7">نور متحرک دور صفحه و نوار اتصال هنگام اتصال (در حالت ذخیره باتری خاموش)</string>
+    <string name="myvpn_new102_8">آیکون M در اعلان، سرعت خوانا و راهنمای یک‌به‌یک دکمه‌ها</string>
+</resources>

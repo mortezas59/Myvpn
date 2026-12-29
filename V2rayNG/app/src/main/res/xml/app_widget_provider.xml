@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- My VPN 1.0.2 (#43): 4x1 connect / disconnect widget. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:initialLayout="@layout/widget_switch"
-    android:minWidth="20dp"
-    android:minHeight="20dp"
-    android:widgetCategory="home_screen|keyguard" />
+    android:description="@string/myvpn_widget_row_summary"
+    android:initialLayout="@layout/widget_myvpn"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:previewLayout="@layout/widget_myvpn"
+    android:resizeMode="horizontal"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

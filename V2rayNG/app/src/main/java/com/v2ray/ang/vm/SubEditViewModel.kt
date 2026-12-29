@@ -20,6 +20,12 @@ import kotlinx.coroutines.withContext
 
 internal enum class SubscriptionEditError { Url, Interval }
 
+/**
+ * My VPN 1.0.2 (#39): the per-subscription auto-update switch was removed from the edit screen; a saved
+ * subscription always keeps autoUpdate = true and the global «به‌روزرسانی خودکار اشتراک» switch governs.
+ */
+const val SUB_AUTO_UPDATE_ON_SAVE = true
+
 internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
     url.isNotEmpty() && (!Utils.isValidUrl(url) || (!allowInsecureUrl && !Utils.isValidSubUrl(url))) -> SubscriptionEditError.Url
     autoUpdate && updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES -> SubscriptionEditError.Interval

@@ -44,13 +44,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -162,17 +166,30 @@ fun GemIcon(gem: SubBrand.Gem?, size: Dp = 20.dp, modifier: Modifier = Modifier)
     )
 }
 
-/** One-line text that shrinks to fit its width (tabs, chips). */
+/**
+ * One-line text that shrinks to fit its width (tabs, chips, tiles).
+ * 1.0.2 (#33 / #34): never ends in «…» any more: 1.0.1 used autoSize together with an ellipsis, so the
+ * ellipsised text "fitted" and was never made smaller. Now the size steps down until the whole text fits.
+ */
 @Composable
-fun FitText(text: String, color: Color, maxSize: Float = 14f, minSize: Float = 9f, bold: Boolean = true, modifier: Modifier = Modifier) {
-    BasicText(
+fun FitText(text: String, color: Color, maxSize: Float = 14f, minSize: Float = 9f, bold: Boolean = true, modifier: Modifier = Modifier, maxLines: Int = 1) {
+    var size by androidx.compose.runtime.remember(text, maxSize) { androidx.compose.runtime.mutableFloatStateOf(maxSize) }
+    var ready by androidx.compose.runtime.remember(text, maxSize) { androidx.compose.runtime.mutableStateOf(false) }
+    Text(
         text = text,
-        modifier = modifier,
-        style = TextStyle(color = color, fontFamily = VazirFontFamily, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, fontSize = maxSize.sp),
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Ellipsis,
-        autoSize = TextAutoSize.StepBased(minFontSize = minSize.sp, maxFontSize = maxSize.sp, stepSize = 0.5.sp)
+        modifier = modifier.drawWithContent { if (ready) drawContent() },
+        color = color,
+        fontFamily = VazirFontFamily,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium,
+        fontSize = size.sp,
+        lineHeight = (size * 1.35f).sp,
+        maxLines = maxLines,
+        softWrap = maxLines > 1,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { r ->
+            val next = com.v2ray.ang.handler.TextFit.nextSize(size, minSize, r.didOverflowWidth || r.didOverflowHeight)
+            if (next != null) size = next else ready = true
+        }
     )
 }
 
@@ -228,16 +245,21 @@ fun HomeChipsCard(
             .padding(horizontal = 6.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        HomeChip(stringResource(R.string.myvpn_chip_update), R.drawable.ic_refresh_24dp, IconTint.Blue, false, Modifier.weight(1f)) {
+        // 1.0.2 (#34): each chip gets room by the length of its label, so every label is shown in full
+        val l1 = stringResource(R.string.myvpn_chip_update)
+        val l2 = stringResource(R.string.myvpn_chip_ping)
+        val l3 = stringResource(R.string.myvpn_chip_favorites)
+        val l4 = stringResource(R.string.myvpn_chip_ready)
+        HomeChip(l1, R.drawable.ic_refresh_24dp, IconTint.Blue, false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l1))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.UpdateSubscriptions)
         }
-        HomeChip(stringResource(R.string.myvpn_chip_ping), R.drawable.ic_speed_24dp, IconTint.Cyan, false, Modifier.weight(1f)) {
+        HomeChip(l2, R.drawable.ic_speed_24dp, IconTint.Cyan, false, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l2))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onAction(MainAction.TestAllServers)
         }
-        HomeChip(stringResource(R.string.myvpn_chip_favorites), R.drawable.ic_star_24dp, IconTint.Amber, favoritesActive, Modifier.weight(1f)) {
+        HomeChip(l3, R.drawable.ic_star_24dp, IconTint.Amber, favoritesActive, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l3))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleFavorites()
         }
-        HomeChip(stringResource(R.string.myvpn_chip_ready), R.drawable.ic_mv_check, IconTint.Green, readyActive, Modifier.weight(1f)) {
+        HomeChip(l4, R.drawable.ic_mv_check, IconTint.Green, readyActive, Modifier.weight(com.v2ray.ang.handler.TextFit.chipWeight(l4))) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onToggleReady()
         }
     }
@@ -252,20 +274,20 @@ private fun HomeChip(label: String, icon: Int, tint: List<Color>, active: Boolea
             .clip(CircleShape)
             .background(if (active) Brush.horizontalGradient(tint) else Brush.horizontalGradient(listOf(p.sub.copy(alpha = 0.08f), p.sub.copy(alpha = 0.08f))))
             .clickable(role = if (active) Role.Switch else Role.Button, onClick = onClick)
-            .padding(start = 4.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+            .padding(start = 3.dp, end = 5.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             Modifier
-                .size(26.dp)
+                .size(24.dp)
                 .clip(CircleShape)
                 .background(if (active) Brush.verticalGradient(listOf(Color.White, Color.White)) else Brush.verticalGradient(tint)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(painterResource(icon), contentDescription = null, tint = if (active) tint.last() else Color.White, modifier = Modifier.size(16.dp))
+            Icon(painterResource(icon), contentDescription = null, tint = if (active) tint.last() else Color.White, modifier = Modifier.size(15.dp))
         }
         Spacer(Modifier.width(4.dp))
-        FitText(label, if (active) Color.White else p.fg, maxSize = 13f, minSize = 8.5f, modifier = Modifier.weight(1f))
+        FitText(label, if (active) Color.White else p.fg, maxSize = 13.5f, minSize = 8f, modifier = Modifier.weight(1f))
     }
 }
 
@@ -437,6 +459,122 @@ fun MyVpnServerCard(
     }
 }
 
+/**
+ * 1.0.2 (#34 / #48 / #49): compact 3-column server tile (approved mockup home_1.0.2_v1.png):
+ * flag + full name, «بهترین» / «جدید» badge, ping pill and star. Long-press opens a small menu:
+ * تست / منتخب / اشتراک‌گذاری / حذف.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MyVpnServerTile(
+    title: String,
+    flag: String?,
+    delayMillis: Long,
+    showPing: Boolean,
+    isSelected: Boolean,
+    isFavorite: Boolean,
+    isBest: Boolean,
+    isNew: Boolean,
+    onClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onTest: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalMyVpnPalette.current
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(16.dp)
+    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var m = modifier
+        .fillMaxWidth()
+        .padding(horizontal = 3.dp, vertical = 3.dp)
+    m = if (isSelected) {
+        m.clip(shape)
+            .background(glassFillColor())
+            .background(Brush.linearGradient(listOf(p.accent1.copy(alpha = 0.18f), p.accent2.copy(alpha = 0.20f))))
+            .border(1.8.dp, Brush.linearGradient(listOf(p.accent1, p.accent2)), shape)
+    } else if (isNew) {
+        m.glass(shape, border = Color(0xFFF47A16).copy(alpha = 0.75f))
+    } else {
+        m.glass(shape, elevation = 3.dp)
+    }
+    Box {
+        Column(
+            m.combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuOpen = true
+                }
+            ).padding(start = 8.dp, end = 6.dp, top = 7.dp, bottom = 5.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (flag != null) {
+                    Text(flag, fontSize = 17.sp)
+                    Spacer(Modifier.width(4.dp))
+                }
+                FitText(title, p.fg, maxSize = 14f, minSize = 9f, modifier = Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (showPing) MyVpnPingPill(delayMillis)
+                Spacer(Modifier.weight(1f))
+                when {
+                    isNew -> TileBadge(stringResource(R.string.myvpn_new_badge), IconTint.Orange)
+                    isBest -> TileBadge(stringResource(R.string.myvpn_best), IconTint.Orange)
+                }
+                Box(
+                    Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .clickable { onToggleFavorite() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(if (isFavorite) "★" else "☆", color = if (isFavorite) p.star else p.sub, fontSize = 16.sp)
+                }
+            }
+        }
+        androidx.compose.material3.DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = if (LocalDarkTheme.current) Color(0xFF26265A) else Color.White,
+        ) {
+            TileMenuItem(stringResource(R.string.myvpn_menu_test), R.drawable.ic_speed_24dp, IconTint.Cyan) { menuOpen = false; onTest() }
+            TileMenuItem(
+                stringResource(if (isFavorite) R.string.myvpn_menu_unfavorite else R.string.myvpn_menu_favorite),
+                R.drawable.ic_star_24dp, IconTint.Amber
+            ) { menuOpen = false; onToggleFavorite() }
+            TileMenuItem(stringResource(R.string.myvpn_menu_share), R.drawable.ic_share_24dp, IconTint.Purple) { menuOpen = false; onShare() }
+            TileMenuItem(stringResource(R.string.myvpn_menu_delete), R.drawable.ic_delete_24dp, IconTint.Red, danger = true) { menuOpen = false; onDelete() }
+        }
+    }
+}
+
+@Composable
+private fun TileBadge(text: String, tint: List<Color>) {
+    Box(
+        Modifier
+            .padding(end = 2.dp)
+            .clip(CircleShape)
+            .background(Brush.horizontalGradient(tint))
+            .padding(horizontal = 6.dp, vertical = 1.dp)
+    ) {
+        Text(text, fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
+
+@Composable
+private fun TileMenuItem(text: String, icon: Int, tint: List<Color>, danger: Boolean = false, onClick: () -> Unit) {
+    val p = LocalMyVpnPalette.current
+    androidx.compose.material3.DropdownMenuItem(
+        text = { Text(text, color = if (danger) p.bad else p.fg, fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+        leadingIcon = { com.v2ray.ang.ui.mobile.compose.GlossyIconSquare(icon, tint, size = 30.dp) },
+        onClick = onClick
+    )
+}
+
 /** #11b: «این سرور کنده — اتصال به سریع‌ترین». */
 @Composable
 fun SwitchFastestCapsule(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -478,6 +616,7 @@ fun MyVpnConnectBar(
     flag: String?,
     live: ConnectionLive,
     showSmartButton: Boolean,
+    shimmer: Boolean = false,
     onAction: (MainAction) -> Unit,
     onPowerLongPress: () -> Unit,
     onBoltLongPress: () -> Unit,
@@ -494,6 +633,7 @@ fun MyVpnConnectBar(
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 12.dp, vertical = 8.dp)
             .glass(shape, elevation = 14.dp)
+            .shimmerSweep(shimmer)
             .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -513,17 +653,18 @@ fun MyVpnConnectBar(
                 Text(
                     when {
                         busy -> stringResource(R.string.myvpn_status_connecting)
-                        isRunning -> stringResource(R.string.myvpn_status_connected)
+                        isRunning -> stringResource(R.string.myvpn_bar_connected)
                         connecting -> stringResource(R.string.myvpn_status_connecting_one)
                         else -> stringResource(R.string.myvpn_status_disconnected)
                     },
+                    // 1.0.2 (#33): the state is measured first and never shortened («مت» in 1.0.1)
                     color = if (isRunning) p.good else p.fg,
-                    fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false)
+                    fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, softWrap = false
                 )
+                Spacer(Modifier.weight(1f))
                 if (isRunning && live.timer != null) {
-                    Spacer(Modifier.weight(1f))
-                    Text(live.timer, color = p.fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                    Spacer(Modifier.width(6.dp))
+                    Text(live.timer, color = p.fg, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false)
                 }
             }
             Spacer(Modifier.height(3.dp))
@@ -763,53 +904,121 @@ internal fun trafficLevel(bytesPerSecond: Long): Float {
     return v.coerceIn(0f, 1f)
 }
 
-/** #8 (3): first-launch coach marks over the two buttons, closed with «فهمیدم». */
+/**
+ * 1.0.2 (#36, approved mockup coach_1.0.2.png): first-launch tips one at a time. Dim overlay, the
+ * button of the current tip highlighted with a yellow ring, a white bubble that always fits on the
+ * screen with a pointer at that button, «رد کردن» / «۱ از ۲» + dots / «بعدی», last tip «فهمیدم».
+ */
 @Composable
 fun CoachMarksOverlay(powerBounds: Rect?, boltBounds: Rect?, onDismiss: () -> Unit) {
+    val steps = com.v2ray.ang.handler.CoachSteps.steps(hasBolt = boltBounds != null, hasPower = powerBounds != null)
+    if (steps.isEmpty()) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { onDismiss() }
+        return
+    }
+    var index by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val step = steps[index.coerceIn(0, steps.lastIndex)]
+    val target = (if (step == com.v2ray.ang.handler.CoachSteps.Step.BOLT) boltBounds else powerBounds) ?: return
     val density = LocalDensity.current
+    val dark = LocalDarkTheme.current
+    val p = LocalMyVpnPalette.current
+    val bubbleBg = if (dark) Color(0xFF26265A) else Color.White
+    var bubbleH by androidx.compose.runtime.remember(step) { androidx.compose.runtime.mutableIntStateOf(0) }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.55f))
             .clickable(onClick = {}, indication = null, interactionSource = null)
     ) {
         val maxW = with(density) { maxWidth.toPx() }
-        val bubbleW = with(density) { 210.dp.toPx() }
-        fun xFor(r: Rect): Int = (r.center.x - bubbleW / 2f).coerceIn(with(density) { 8.dp.toPx() }, maxW - bubbleW - with(density) { 8.dp.toPx() }).roundToInt()
-        val gap = with(density) { 12.dp.toPx() }
-        var topMost = Float.MAX_VALUE
-        if (powerBounds != null) {
-            val y = powerBounds.top - gap - with(density) { 118.dp.toPx() }
-            topMost = minOf(topMost, y)
-            CoachBubble(stringResource(R.string.myvpn_coach_power_title), stringResource(R.string.myvpn_coach_power), Modifier.offset { IntOffset(xFor(powerBounds), y.roundToInt()) })
+        val margin = with(density) { 16.dp.toPx() }
+        val pointer = with(density) { 12.dp.toPx() }
+        val ringPad = with(density) { 6.dp.toPx() }
+        // dim + highlighted hole + yellow ring
+        Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)) {
+            drawRect(Color.Black.copy(alpha = 0.58f))
+            val r = maxOf(target.width, target.height) / 2f + ringPad
+            drawCircle(Color.Transparent, radius = r, center = target.center, blendMode = androidx.compose.ui.graphics.BlendMode.Clear)
+            drawCircle(Color(0xFFFFE066), radius = r, center = target.center, style = Stroke(width = 3.dp.toPx()))
         }
-        if (boltBounds != null) {
-            val y = boltBounds.top - gap - with(density) { 118.dp.toPx() } - with(density) { 130.dp.toPx() }
-            topMost = minOf(topMost, y)
-            CoachBubble(stringResource(R.string.myvpn_coach_bolt_title), stringResource(R.string.myvpn_coach_bolt), Modifier.offset { IntOffset(xFor(boltBounds), y.roundToInt()) })
+        val bubbleTop = target.top - ringPad - pointer - bubbleH
+        // bubble
+        Column(
+            Modifier
+                .offset { IntOffset(margin.roundToInt(), bubbleTop.roundToInt().coerceAtLeast(margin.roundToInt())) }
+                .width(with(density) { (maxW - 2 * margin).toDp() })
+                .alpha(if (bubbleH > 0) 1f else 0f)
+                .onGloballyPositioned { bubbleH = it.size.height }
+                .shadow(12.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp))
+                .background(bubbleBg)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (step == com.v2ray.ang.handler.CoachSteps.Step.BOLT) {
+                    Icon(painterResource(R.drawable.ic_bolt_24dp), contentDescription = null, tint = Color(0xFFFFB020), modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    stringResource(if (step == com.v2ray.ang.handler.CoachSteps.Step.BOLT) R.string.myvpn_coach_bolt_title2 else R.string.myvpn_coach_power_title),
+                    color = p.accent2, fontWeight = FontWeight.Bold, fontSize = 18.sp
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(if (step == com.v2ray.ang.handler.CoachSteps.Step.BOLT) R.string.myvpn_coach_bolt else R.string.myvpn_coach_power),
+                color = p.fg, fontSize = 15.sp, lineHeight = 23.sp
+            )
+            Spacer(Modifier.height(14.dp))
+            val last = index >= steps.lastIndex
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(
+                    text = stringResource(if (last) R.string.myvpn_got_it else R.string.myvpn_coach_next),
+                    onClick = { if (last) onDismiss() else index++ },
+                    modifier = Modifier.width(120.dp)
+                )
+                Spacer(Modifier.width(12.dp))
+                if (steps.size > 1) {
+                    steps.indices.forEach { i ->
+                        Box(
+                            Modifier
+                                .padding(horizontal = 2.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(if (i == index) p.accent2 else p.sub.copy(alpha = 0.35f))
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.myvpn_coach_step, ServerName.faDigits((index + 1).toString()), ServerName.faDigits(steps.size.toString())),
+                        color = p.sub, fontSize = 13.sp, maxLines = 1, softWrap = false
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                if (!last) {
+                    Text(
+                        stringResource(R.string.myvpn_coach_skip), color = p.sub, fontSize = 14.sp, maxLines = 1, softWrap = false,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { onDismiss() }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    )
+                }
+            }
         }
-        val btnY = if (topMost == Float.MAX_VALUE) with(density) { 200.dp.toPx() } else topMost - with(density) { 70.dp.toPx() }
-        Box(Modifier.fillMaxWidth().offset { IntOffset(0, btnY.roundToInt()) }, contentAlignment = Alignment.Center) {
-            PrimaryButton(text = stringResource(R.string.myvpn_got_it), onClick = onDismiss, modifier = Modifier.width(180.dp))
+        // pointer (triangle) at the button's centre, just under the bubble
+        if (bubbleH > 0) {
+            val tipX = target.center.x.coerceIn(margin + pointer * 2, maxW - margin - pointer * 2)
+            val baseY = bubbleTop.coerceAtLeast(margin) + bubbleH
+            Canvas(Modifier.fillMaxSize()) {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(tipX - pointer, baseY - 1f)
+                    lineTo(tipX + pointer, baseY - 1f)
+                    lineTo(tipX, baseY + pointer)
+                    close()
+                }
+                drawPath(path, bubbleBg)
+            }
         }
-    }
-}
-
-@Composable
-private fun CoachBubble(title: String, text: String, modifier: Modifier) {
-    val p = LocalMyVpnPalette.current
-    Column(
-        modifier
-            .width(210.dp)
-            .heightIn(min = 100.dp)
-            .shadow(10.dp, RoundedCornerShape(18.dp))
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (LocalDarkTheme.current) Color(0xFF26265A) else Color.White)
-            .padding(14.dp)
-    ) {
-        Text(title, color = p.accent2, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Spacer(Modifier.height(4.dp))
-        Text(text, color = p.fg, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
@@ -878,5 +1087,67 @@ fun FailureSheetContent(message: String, onSmartConnect: () -> Unit, onClose: ()
         Spacer(Modifier.height(10.dp))
         com.v2ray.ang.ui.mobile.compose.SecondaryButton(text = stringResource(R.string.myvpn_close), onClick = onClose, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+/**
+ * 1.0.2 (#35): slow light sweep going left↔right across the connection bar while connected
+ * (same look as the About designer bar). Off when [on] is false (disconnected or battery saver).
+ */
+@Composable
+fun Modifier.shimmerSweep(on: Boolean): Modifier {
+    if (!on) return this
+    val dark = LocalDarkTheme.current
+    val x by rememberInfiniteTransition(label = "barShimmer").animateFloat(
+        initialValue = -0.25f, targetValue = 1.25f,
+        animationSpec = infiniteRepeatable(tween(3600, easing = LinearEasing), RepeatMode.Reverse),
+        label = "barShimmerX"
+    )
+    val alpha = if (dark) 0.22f else 0.6f
+    return this.drawWithContent {
+        drawContent()
+        val cx = size.width * x
+        val half = size.width * 0.18f
+        drawRect(
+            Brush.linearGradient(
+                listOf(Color.Transparent, Color.White.copy(alpha = alpha), Color(0xFF7CF5C8).copy(alpha = alpha * 0.45f), Color.Transparent),
+                start = Offset(cx - half, 0f), end = Offset(cx + half, size.height)
+            )
+        )
+    }
+}
+
+/**
+ * 1.0.2 (#41): thin glowing green-blue frame around the home content (sub tabs -> bottom bar) with a
+ * light that runs slowly around it. Drawn only while connected and when [animate] is allowed.
+ */
+@Composable
+fun Modifier.connectedGlowFrame(connected: Boolean, animate: Boolean, topInset: Dp): Modifier {
+    if (!connected) return this
+    val density = LocalDensity.current
+    val navBottom = WindowInsets.navigationBars.getBottom(density)
+    val phase = if (animate) {
+        val v by rememberInfiniteTransition(label = "frame").animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(7000, easing = LinearEasing)),
+            label = "framePhase"
+        )
+        v
+    } else 0.125f
+    return this.drawWithContent {
+        drawContent()
+        val inset = 3.dp.toPx()
+        val top = topInset.toPx() + 1.dp.toPx()
+        val bottom = size.height - navBottom - 2.dp.toPx()
+        if (bottom - top < 100f) return@drawWithContent
+        val rect = Rect(inset, top, size.width - inset, bottom)
+        val corner = androidx.compose.ui.geometry.CornerRadius(28.dp.toPx())
+        val stops = com.v2ray.ang.handler.GlowFrame.stops(phase).map { (f, a) ->
+            f to androidx.compose.ui.graphics.lerp(Color(0xFF2EE59D).copy(alpha = 0.28f), Color(0xFF39C6FF), a).copy(alpha = 0.28f + 0.67f * a)
+        }.toTypedArray()
+        val brush = Brush.sweepGradient(*stops, center = rect.center)
+        // soft outer glow + crisp line
+        drawRoundRect(brush, topLeft = rect.topLeft, size = rect.size, cornerRadius = corner, style = Stroke(width = 6.dp.toPx()), alpha = 0.28f)
+        drawRoundRect(brush, topLeft = rect.topLeft, size = rect.size, cornerRadius = corner, style = Stroke(width = 1.8.dp.toPx()))
     }
 }

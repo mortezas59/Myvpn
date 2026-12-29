@@ -163,6 +163,7 @@ fun GroupPagerPage(
     onMoreServer: (String, ProfileItem) -> Unit,
     onRemoveServer: (String, String) -> Unit,
     contentPadding: PaddingValues,
+    onTestServer: (String) -> Unit = {},
     favoritesOnly: Boolean = false,
     readyOnly: Boolean = false,
     header: (@Composable () -> Unit)? = null,
@@ -173,10 +174,12 @@ fun GroupPagerPage(
     val groupState by groupStateFlow.collectAsStateWithLifecycle()
     // My VPN 1.0.1 (#10): «منتخب‌ها» / «آماده اتصال» filters (UI only; servers are never touched)
     val favorites by Favorites.state.collectAsStateWithLifecycle()
-    val rows = remember(groupState.rows, favoritesOnly, readyOnly, favorites) {
+    // 1.0.2 (#40 / #49): just-imported servers carry «جدید» and stay visible through the filters
+    val newGuids = remember(groupState.rows) { com.v2ray.ang.handler.NewServers.current().keys }
+    val rows = remember(groupState.rows, favoritesOnly, readyOnly, favorites, newGuids) {
         groupState.rows.filter { row ->
-            (!favoritesOnly || Favorites.fingerprint(row.profile) in favorites) &&
-                    (!readyOnly || row.testDelayMillis > 0L)
+            row.guid in newGuids || ((!favoritesOnly || Favorites.fingerprint(row.profile) in favorites) &&
+                    (!readyOnly || row.testDelayMillis > 0L))
         }
     }
     val bestGuid = remember(groupState.rows) {
@@ -190,6 +193,7 @@ fun GroupPagerPage(
         onShareServer,
         onMoreServer,
         onRemoveServer,
+        onTestServer,
     ) {
         ServerRowActions(
             select = onSelectServer,
@@ -197,12 +201,14 @@ fun GroupPagerPage(
             share = onShareServer,
             more = onMoreServer,
             remove = onRemoveServer,
+            test = onTestServer,
         )
     }
 
     ServerListPage(
         rows = rows,
         bestGuid = bestGuid,
+        newGuids = newGuids,
         header = header,
         selectedGuid = selectedGuid,
         locateTarget = groupLocateTarget,
@@ -223,12 +229,14 @@ private class ServerRowActions(
     val share: (String, ProfileItem) -> Unit,
     val more: (String, ProfileItem) -> Unit,
     val remove: (String, String) -> Unit,
+    val test: (String) -> Unit = {},
 )
 
 @Composable
 private fun ServerListPage(
     rows: List<ServerRowUiModel>,
     bestGuid: String?,
+    newGuids: Set<String>,
     header: (@Composable () -> Unit)?,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
@@ -255,7 +263,8 @@ private fun ServerListPage(
         LocateTargetEffect(locateTarget, rows, gridState, onLocateHandled, if (header != null) 1 else 0)
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            // 1.0.2 (#34): all servers as compact 3-column tiles
+            columns = GridCells.Fixed(3),
             state = gridState,
             modifier = Modifier
                 .fillMaxSize()
@@ -273,6 +282,7 @@ private fun ServerListPage(
                         isSelected = row.guid == selectedGuid,
                         doubleColumnDisplay = true,
                         isBest = row.guid == bestGuid,
+                        isNew = row.guid in newGuids,
                         actions = actions
                     )
                 }
@@ -402,26 +412,29 @@ private fun ServerItemColumn(
     isSelected: Boolean,
     doubleColumnDisplay: Boolean,
     isBest: Boolean = false,
+    isNew: Boolean = false,
     actions: ServerRowActions
 ) {
-    // My VPN 1.0.1: compact card «آلمان ۵۷» + bigger flag, protocol below (original remarks in the long-press menu)
+    // 1.0.2: compact tile «آلمان ۵۷» + flag (original remarks stay in the server editor)
     val favorites by Favorites.state.collectAsStateWithLifecycle()
     val isFavorite = remember(row.profile, favorites) { Favorites.fingerprint(row.profile) in favorites }
     val flag = remember(row.remarks) { com.v2ray.ang.handler.ServerFlag.flagOf(row.remarks) }
     val title = remember(row.remarks) { com.v2ray.ang.handler.ServerName.display(row.remarks) }
     val selectedStateDescription = if (isSelected) stringResource(R.string.acc_selected_server) else null
-    MyVpnServerCard(
+    MyVpnServerTile(
         title = title,
         flag = flag,
-        protocol = row.profile.configType.name,
         delayMillis = row.testDelayMillis,
         showPing = LocalShowPing.current,
         isSelected = isSelected,
         isFavorite = isFavorite,
         isBest = isBest,
+        isNew = isNew,
         onClick = { actions.select(row.guid) },
-        onLongClick = { actions.more(row.guid, row.profile) },
         onToggleFavorite = { Favorites.toggle(row.profile) },
+        onTest = { actions.test(row.guid) },
+        onShare = { actions.share(row.guid, row.profile) },
+        onDelete = { actions.remove(row.guid, row.profile.remarks) },
         modifier = Modifier.semantics {
             if (selectedStateDescription != null) stateDescription = selectedStateDescription
         }

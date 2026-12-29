@@ -95,6 +95,9 @@ sealed interface MainAction {
     data class ConnectRecent(val guid: String) : MainAction
     /** My VPN 1.0.1: close the failure sheet. */
     data object DismissFailure : MainAction
+
+    /** My VPN 1.0.2 (#48): «تست» from a server tile's long-press menu. */
+    data class TestServer(val guid: String) : MainAction
 }
 
 /**

@@ -25,21 +25,29 @@ object AdBlock {
     const val PREF_BUNDLED_VERSION = "myvpn_adblock_bundled_version"
 
     /** Bump when assets/myvpn-adblock.dat is replaced, so the newer bundled copy is installed. */
-    const val BUNDLED_VERSION = 2
+    const val BUNDLED_VERSION = 3
     const val DAT_NAME = "myvpn-adblock.dat"
 
     /** Bump when [ALLOW_DOMAINS] changes, so an already installed/downloaded rule file is re-filtered. */
-    const val FILTER_VERSION = 1
+    const val FILTER_VERSION = 2
     const val PREF_FILTER_VERSION = "myvpn_adblock_filter_version"
 
     /**
      * v3: sites that must keep working with the blocker on (Aparat and its owner Sabaidea / CDNs).
      * They are removed from the rule file and get a "direct" rule placed BEFORE the block rule.
      */
-    val ALLOW_DOMAINS = listOf("aparat.com", "aparat.cloud", "aparatcdn.com", "sabaidea.cloud", "sabaidea.com")
+    val ALLOW_DOMAINS = listOf("aparat.com", "aparat.cloud", "aparatcdn.com", "sabaidea.com")
 
-    /** Ad hosts inside the allowed sites that stay blocked (placed before the allow rule). */
-    val FORCE_BLOCK_DOMAINS = listOf("ads.cdn.asset.aparat.com", "dsp.aparat.com")
+    /**
+     * Ad hosts of Aparat / Saba Idea that stay blocked (placed before the allow rule).
+     * 1.0.2: 1.0.1 allow-listed sabaidea.cloud (Saba Idea's ad/telemetry domain, listed as ads by
+     * Iran-v2ray-rules and PersianBlocker) and missed ads.asset.aparat.com, so Aparat ads went direct.
+     * Sources: Iran-v2ray-rules category-ads-all, PersianBlocker hosts / AdGuard IRN list.
+     */
+    val FORCE_BLOCK_DOMAINS = listOf(
+        "ads.cdn.asset.aparat.com", "ads.asset.aparat.com", "dsp.aparat.com",
+        "sabavision.com", "sabaidea.cloud", "ads.saba-e.com",
+    )
 
     /** Pure: true if [domain] is an allowed site or one of its subdomains (and not a forced-block host). */
     fun isAllowed(domain: String): Boolean {
@@ -96,10 +104,10 @@ object AdBlock {
             }
         }
 
-        // 2) rules first, so they win over every user rule. Order matters:
-        //    a) Aparat's own ad hosts -> block
-        //    b) Aparat / Sabaidea (allow-list) -> direct, never blocked
-        //    c) the ad/tracker lists -> block
+        // 2) rules first, so they win over every user rule and over Iran-direct. Order (1.0.2):
+        //    a) Aparat / Saba Idea ad hosts -> block
+        //    b) the ad/tracker lists -> block (allow-listed sites are already removed from the file)
+        //    c) Aparat / Saba Idea (allow-list) -> direct
         config.routing.rules.addAll(0, ruleSet())
         if (config.outbounds.none { it.tag == AppConfig.TAG_BLOCKED }) {
             config.outbounds.add(
@@ -145,19 +153,22 @@ object AdBlock {
         }
     }
 
-    /** Pure: the blocker's routing rules in the order they must appear (before any user rule). */
+    /**
+     * Pure: the blocker's routing rules in the order they must appear (before any user rule).
+     * 1.0.2: every block rule comes before the Aparat allow (direct) rule.
+     */
     fun ruleSet(): List<V2rayConfig.RoutingBean.RulesBean> = listOf(
         V2rayConfig.RoutingBean.RulesBean(
             domain = ArrayList(FORCE_BLOCK_DOMAINS.map { "domain:$it" }),
             outboundTag = AppConfig.TAG_BLOCKED
         ),
         V2rayConfig.RoutingBean.RulesBean(
-            domain = ArrayList(ALLOW_DOMAINS.map { "domain:$it" }),
-            outboundTag = AppConfig.TAG_DIRECT
-        ),
-        V2rayConfig.RoutingBean.RulesBean(
             domain = domainRules(),
             outboundTag = AppConfig.TAG_BLOCKED
+        ),
+        V2rayConfig.RoutingBean.RulesBean(
+            domain = ArrayList(ALLOW_DOMAINS.map { "domain:$it" }),
+            outboundTag = AppConfig.TAG_DIRECT
         ),
     )
 
